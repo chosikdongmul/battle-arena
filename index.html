@@ -1,0 +1,2108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PIXEL BATTLE ARENA</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:#0a0a0f; color:#fff; font-family:'Press Start 2P',monospace; min-height:100vh; overflow-x:hidden; }
+.scene { position:fixed; inset:0; opacity:0; pointer-events:none; transition:opacity 0.35s ease; overflow:hidden; }
+.scene.active { opacity:1; pointer-events:all; }
+
+/* ── SCENE 1 ── */
+#scene1 { display:flex; flex-direction:column; height:100vh; background:linear-gradient(180deg,#060612,#0d0d1a); }
+
+/* Phase 0 · 1 공통 */
+#s1-phase0, #s1-phase1 { flex:1; display:flex; align-items:center; justify-content:center; }
+#s1-phase0-inner, #s1-phase1-inner { display:flex; flex-direction:column; align-items:center; gap:20px; padding:30px 40px; border:2px solid #3d1f7a; background:rgba(20,10,40,.85); max-width:860px; width:92%; }
+#s1-phase0-title, #s1-phase1-title { font-size:clamp(12px,1.6vw,18px); color:#c084fc; letter-spacing:2px; text-align:center; }
+#s1-phase2 { display:flex; flex-direction:column; flex:1; min-height:0; }
+.s1-next-btn { background:#7c3aed; border:3px solid #a855f7; color:#fff; font-family:'Press Start 2P',monospace; font-size:clamp(11px,1.3vw,15px); padding:11px 34px; cursor:pointer; transition:all .2s; box-shadow:0 0 14px #7c3aed55; margin-top:8px; }
+.s1-next-btn:hover { background:#6d28d9; transform:translateY(-2px); box-shadow:0 0 22px #a855f7; }
+.s1-next-btn:disabled { background:#1f2937; border-color:#374151; color:#4b5563; cursor:not-allowed; box-shadow:none; transform:none; }
+
+/* Phase indicator */
+#s1-phase-indicator { display:flex; gap:10px; align-items:center; }
+.s1-phase-dot { width:10px; height:10px; border-radius:50%; background:#2d1f6e; border:2px solid #4c1d95; transition:all .3s; }
+.s1-phase-dot.active { background:#a855f7; box-shadow:0 0 8px #a855f7; }
+.s1-phase-dot.done { background:#22c55e; border-color:#22c55e; }
+
+/* Name grid (Phase 1) */
+#s1-name-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; width:100%; }
+.name-row { display:flex; align-items:center; gap:8px; padding:9px 12px; border:2px solid; }
+.name-row-a { border-color:#1e3a8a66; background:#0d1b3e88; }
+.name-row-b { border-color:#7f1d1d66; background:#1f0d0d88; }
+.name-row-label { font-size:clamp(9px,1vw,12px); white-space:nowrap; flex-shrink:0; }
+.name-row-label-a { color:#60a5fa; }
+.name-row-label-b { color:#f87171; }
+#s1-header { flex-shrink:0; display:flex; align-items:center; justify-content:space-between; padding:10px 20px; border-bottom:2px solid #3d1f7a; background:rgba(6,6,18,.98); gap:14px; flex-wrap:wrap; }
+#s1-logo { font-size:clamp(12px,1.8vw,20px); color:#c084fc; text-shadow:0 0 16px #a855f7,2px 2px 0 #4c1d95; letter-spacing:2px; white-space:nowrap; }
+.pcrow { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.pcrow label { font-size:clamp(9px,1vw,12px); color:#9ca3af; white-space:nowrap; }
+.cnt-btn { width:36px; height:36px; background:#1e1b4b; border:2px solid #4c1d95; color:#a5b4fc; font-family:'Press Start 2P',monospace; font-size:11px; cursor:pointer; transition:all .12s; }
+.cnt-btn:hover { background:#312e81; }
+.cnt-btn.sel { background:#7c3aed; border-color:#c084fc; color:#fff; box-shadow:0 0 6px #7c3aed; }
+
+#s1-main { flex:1; display:flex; min-height:0; }
+
+/* ─ Side panels ─ */
+.s1-side { width:240px; flex-shrink:0; display:flex; flex-direction:column; padding:10px 10px; gap:8px; overflow-y:auto; }
+.s1-side::-webkit-scrollbar { width:3px; } .s1-side::-webkit-scrollbar-thumb { background:#4c1d95; }
+#s1-side-a { border-right:2px solid #1e3a8a66; background:rgba(30,58,138,.1); }
+#s1-side-b { border-left:2px solid #7f1d1d66; background:rgba(127,29,29,.1); }
+.side-title { font-size:clamp(10px,1.2vw,14px); text-align:center; padding:8px; letter-spacing:2px; flex-shrink:0; }
+.side-title-a { color:#60a5fa; border:2px solid #1d4ed8; background:#0d1b3e; }
+.side-title-b { color:#f87171; border:2px solid #991b1b; background:#1f0d0d; }
+#slots-a, #slots-b { display:flex; flex-direction:column; gap:8px; }
+
+/* ─ Player slots ─ */
+.p-slot { border:2px solid; padding:10px 9px; display:flex; flex-direction:column; align-items:center; gap:6px; transition:border-color .25s,box-shadow .25s; position:relative; }
+.p-slot-a { border-color:#1e3a8a66; background:#0d1b3e88; }
+.p-slot-b { border-color:#7f1d1d66; background:#1f0d0d88; }
+.p-slot.current-a { border-color:#60a5fa!important; box-shadow:0 0 18px #60a5fa77; animation:glow-a .9s ease-in-out infinite; }
+.p-slot.current-b { border-color:#f87171!important; box-shadow:0 0 18px #f8717177; animation:glow-b .9s ease-in-out infinite; }
+@keyframes glow-a{0%,100%{box-shadow:0 0 8px #60a5fa44}50%{box-shadow:0 0 22px #60a5faaa}}
+@keyframes glow-b{0%,100%{box-shadow:0 0 8px #f8717144}50%{box-shadow:0 0 22px #f87171aa}}
+.slot-badge { font-size:clamp(9px,1vw,11px); padding:3px 8px; align-self:flex-start; }
+.slot-badge-a { color:#60a5fa; background:#1e3a8a; border:1px solid #3b82f6; }
+.slot-badge-b { color:#f87171; background:#7f1d1d; border:1px solid #ef4444; }
+.slot-name { width:100%; background:#0a0a12; border:1px solid #2d1f6e; color:#e2e8f0; font-family:'Press Start 2P',monospace; font-size:clamp(8px,0.9vw,11px); padding:6px 7px; outline:none; text-align:center; }
+.slot-name:focus { border-color:#7c3aed; }
+.slot-pick-area { display:flex; flex-direction:column; align-items:center; gap:4px; min-height:36px; justify-content:center; }
+.slot-pick-area canvas { image-rendering:pixelated; }
+.slot-champ-name { font-size:clamp(8px,0.9vw,11px); color:#e2e8f0; }
+.slot-champ-type { font-size:clamp(7px,0.8vw,9px); }
+.slot-waiting { font-size:clamp(8px,0.9vw,10px); color:#374151; }
+.slot-current-txt { font-size:clamp(8px,0.9vw,10px); color:#fbbf24; animation:blink .6s step-end infinite; }
+@keyframes blink{50%{opacity:0}}
+
+/* ─ Center ─ */
+#s1-center { flex:1; display:flex; flex-direction:column; align-items:center; padding:14px 16px; overflow-y:auto; gap:12px; min-height:0; background:rgba(0,0,0,.25); }
+#s1-center::-webkit-scrollbar { width:3px; } #s1-center::-webkit-scrollbar-thumb { background:#4c1d95; }
+#s1-status { font-size:clamp(10px,1.2vw,14px); letter-spacing:1px; text-align:center; padding:8px 14px; border:1px solid #3d1f7a; background:rgba(61,31,122,.25); width:100%; }
+#s1-pool { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; width:100%; }
+
+.pool-card { border:2px solid #2d1f6e; background:#0a0a14; padding:10px 6px 9px; text-align:center; cursor:pointer; transition:all .15s; position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; }
+.pool-card:hover:not(.taken) { border-color:#a855f7; background:#1a1040; transform:translateY(-2px); box-shadow:0 4px 16px #7c3aed66; }
+.pool-card.taken { filter:grayscale(1); opacity:.25; cursor:not-allowed; pointer-events:none; }
+.pool-card canvas { display:block; image-rendering:pixelated; }
+.pool-card-name { font-size:clamp(8px,1vw,11px); color:#c4b5fd; white-space:nowrap; }
+.pool-card-badges { display:flex; gap:4px; justify-content:center; flex-wrap:wrap; }
+.taken-dot { position:absolute; top:4px; right:4px; width:10px; height:10px; border-radius:50%; display:none; }
+.pool-card.taken-a .taken-dot { display:block; background:#60a5fa; box-shadow:0 0 5px #60a5fa; }
+.pool-card.taken-b .taken-dot { display:block; background:#f87171; box-shadow:0 0 5px #f87171; }
+
+/* ─ Footer ─ */
+.cb { font-size:clamp(7px,0.8vw,9px); padding:2px 5px; border-radius:2px; display:inline-block; }
+.badge-warrior{background:#7f1d1d;color:#fca5a5}.badge-mage{background:#1e3a8a;color:#93c5fd}
+.badge-assassin{background:#064e3b;color:#6ee7b7}.badge-tank{background:#451a03;color:#fcd34d}
+.badge-healer{background:#14532d;color:#86efac}.badge-archer{background:#713f12;color:#fde68a}
+.badge-spellblade{background:#4c1d95;color:#ddd6fe}.badge-support{background:#0c4a6e;color:#7dd3fc}
+.cm-type { font-size:clamp(7px,0.8vw,9px); padding:2px 4px; display:inline-block; }
+.type-melee { background:#7f1d1d55; color:#fca5a5; border:1px solid #f8717155; }
+.type-ranged { background:#1e3a8a55; color:#93c5fd; border:1px solid #60a5fa55; }
+
+#s1-footer { flex-shrink:0; padding:10px 20px; display:flex; align-items:center; justify-content:center; gap:16px; background:rgba(6,6,18,.98); border-top:2px solid #3d1f7a; }
+#start-btn { background:#7c3aed; border:3px solid #a855f7; color:#fff; font-family:'Press Start 2P',monospace; font-size:clamp(12px,1.4vw,16px); padding:12px 36px; cursor:pointer; transition:all .2s; box-shadow:0 0 16px #7c3aed66; }
+#start-btn:hover:not(:disabled) { background:#6d28d9; box-shadow:0 0 24px #a855f7; transform:translateY(-2px); }
+#start-btn:disabled { background:#1f2937; border-color:#374151; color:#4b5563; cursor:not-allowed; box-shadow:none; }
+#start-tip { font-size:clamp(9px,1vw,11px); color:#ef4444; min-height:14px; }
+#auto-pick-btn { background:#164e63; border:2px solid #0891b2; color:#67e8f9; font-family:'Press Start 2P',monospace; font-size:clamp(10px,1.1vw,13px); padding:10px 22px; cursor:pointer; transition:all .2s; box-shadow:0 0 10px #0891b255; }
+#auto-pick-btn:hover { background:#0e7490; box-shadow:0 0 18px #22d3ee; transform:translateY(-2px); }
+
+/* ── SCENE 2 ── */
+#scene2 { background:#050510; display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+#s2-title { flex-shrink:0; font-size:clamp(11px,1.4vw,16px); color:#9ca3af; letter-spacing:3px; text-align:center; padding:12px 0 8px; }
+#s2-body { flex:1; display:flex; flex-direction:column; min-height:0; }
+.s2-team-section { flex:1; display:flex; flex-direction:column; min-height:0; padding:0 14px 8px; }
+.s2-team-section-a { border-bottom:2px solid #1e3a8a44; }
+.s2-team-header { font-size:clamp(10px,1.2vw,14px); padding:7px 12px; letter-spacing:2px; flex-shrink:0; margin-bottom:8px; }
+.s2-team-header-a { color:#60a5fa; border-left:3px solid #3b82f6; }
+.s2-team-header-b { color:#f87171; border-left:3px solid #ef4444; }
+.s2-row { flex:1; display:flex; gap:10px; align-items:stretch; justify-content:center; min-height:0; }
+.s2c { flex:1; max-width:340px; border:2px solid #2d1f6e; padding:12px 12px 10px; text-align:center;
+  transition:border-color .3s,box-shadow .3s; position:relative; display:flex; flex-direction:column; align-items:center; justify-content:space-between; overflow:hidden; }
+.s2c-a { background:#0e1628; } .s2c-b { background:#180e0e; }
+.s2c.revealing-a { border-color:#3b82f6!important; box-shadow:0 0 20px #3b82f688; }
+.s2c.revealing-b { border-color:#ef4444!important; box-shadow:0 0 20px #ef444488; }
+.s2c canvas { display:block; margin:0 auto 6px; image-rendering:pixelated; flex-shrink:0; }
+.s2c-name { font-size:clamp(9px,1.4vw,13px); color:#a5b4fc; margin-bottom:3px; }
+.s2c-champ { font-size:clamp(8px,1.1vw,11px); color:#6b7280; margin-bottom:6px; }
+.s2-hint { font-size:clamp(8px,1vw,11px); color:#6b7280; font-style:italic; line-height:1.9; margin-bottom:5px; opacity:0; transition:opacity .4s; }
+.s2-hint.show { opacity:1; }
+.s2-grade { font-size:clamp(22px,4vw,38px); font-weight:bold; padding:4px 14px; border:2px solid transparent; border-radius:3px; opacity:0; transition:opacity .4s; display:inline-block; margin-bottom:5px; }
+.s2-grade.show { opacity:1; }
+.s2-quote { font-size:clamp(8px,1vw,11px); color:#e2e8f0; line-height:1.9; opacity:0; transition:opacity .4s; }
+.s2-quote.show { opacity:1; }
+.grade-S{background:#78350f;color:#fbbf24;border-color:#fbbf24!important;text-shadow:0 0 8px #fbbf24}
+.grade-A{background:#064e3b;color:#34d399;border-color:#34d399!important}
+.grade-B{background:#1f2937;color:#9ca3af;border-color:#6b7280!important}
+.grade-C{background:#431407;color:#fb923c;border-color:#f97316!important}
+.grade-D{background:#450a0a;color:#f87171;border-color:#ef4444!important}
+#s2-fight { flex-shrink:0; font-size:clamp(26px,6vw,52px); color:#ef4444; text-shadow:0 0 28px #ef4444,2px 2px 0 #7f1d1d; letter-spacing:6px; opacity:0; transition:opacity .35s; text-align:center; padding:12px 0; }
+#s2-fight.show { opacity:1; }
+
+/* ── SCENE 3 ── */
+#scene3 { background:#050510; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; }
+#battle-canvas { display:block; image-rendering:pixelated; border:2px solid #4c1d95; width:100%; max-height:96vh; object-fit:contain; }
+#skill-popup { position:absolute; top:52px; left:50%; transform:translateX(-50%); font-size:12px; color:#fbbf24; text-shadow:0 0 10px #fbbf24; pointer-events:none; opacity:0; transition:opacity .25s; white-space:nowrap; z-index:10; }
+#skill-popup.show { opacity:1; }
+
+/* ── SCENE 4 ── */
+#scene4 { background:linear-gradient(180deg,#0d0d1a,#1a0d2e); display:flex; flex-direction:column; align-items:center; padding:28px 20px; min-height:100vh; overflow-y:auto; }
+#s4-winner-zone { text-align:center; margin-bottom:24px; opacity:0; transform:translateY(-14px); transition:opacity .5s,transform .5s; }
+#s4-winner-zone.show { opacity:1; transform:translateY(0); }
+#s4-winner-label { font-size:clamp(12px,1.4vw,16px); margin-bottom:8px; letter-spacing:2px; }
+.wl-a { color:#60a5fa; text-shadow:0 0 16px #60a5fa; }
+.wl-b { color:#f87171; text-shadow:0 0 16px #f87171; }
+#s4-winner-name { font-size:clamp(14px,2.6vw,24px); color:#fff; text-shadow:0 0 18px #fbbf24; margin-bottom:12px; }
+#s4-winner-canvas { display:block; margin:0 auto; image-rendering:pixelated; }
+#s4-particles { position:fixed; inset:0; pointer-events:none; z-index:1; }
+#s4-table-wrap { width:100%; max-width:920px; overflow-x:auto; position:relative; z-index:2; }
+#s4-table { width:100%; border-collapse:collapse; font-size:clamp(10px,1.1vw,13px); }
+#s4-table th { background:#1e1b4b; color:#a5b4fc; padding:12px 10px; border:1px solid #3730a3; text-align:center; white-space:nowrap; }
+#s4-table td { background:#13132a; color:#e2e8f0; padding:10px 10px; border:1px solid #2d1f6e; text-align:center; white-space:nowrap; opacity:0; transition:opacity .4s; }
+#s4-table tr.show td { opacity:1; }
+.gs { display:inline-block; padding:3px 7px; border-radius:2px; font-size:clamp(9px,1vw,12px); font-weight:bold; }
+#s4-buttons { margin-top:22px; display:flex; gap:14px; flex-wrap:wrap; justify-content:center; position:relative; z-index:2; }
+.s4btn { background:#1e1b4b; border:2px solid #4c1d95; color:#a5b4fc; font-family:'Press Start 2P',monospace; font-size:clamp(10px,1.1vw,13px); padding:12px 22px; cursor:pointer; transition:all .2s; }
+.s4btn:hover { background:#312e81; border-color:#7c3aed; color:#fff; }
+.s4btn.pri { background:#7c3aed; border-color:#a855f7; color:#fff; }
+.s4btn.pri:hover { background:#6d28d9; }
+</style>
+</head>
+<body>
+
+<!-- ═══ SCENE 1 ═══ -->
+<div id="scene1" class="scene active">
+  <div id="s1-header">
+    <div id="s1-logo">⚔ PIXEL BATTLE ARENA ⚔</div>
+    <div id="s1-phase-indicator"></div>
+  </div>
+
+  <!-- PHASE 0: 인원 수 선택 -->
+  <div id="s1-phase0">
+    <div id="s1-phase0-inner">
+      <div id="s1-phase0-title">참가 인원을 선택하세요</div>
+      <div id="cnt-btns"></div>
+      <button id="phase0-next-btn" class="s1-next-btn">다음 →</button>
+    </div>
+  </div>
+
+  <!-- PHASE 1: 이름 입력 -->
+  <div id="s1-phase1" style="display:none;">
+    <div id="s1-phase1-inner">
+      <div id="s1-phase1-title">플레이어 이름 입력</div>
+      <div id="s1-name-grid"></div>
+      <button id="phase1-next-btn" class="s1-next-btn">챔피언 픽 →</button>
+    </div>
+  </div>
+
+  <!-- PHASE 2: 챔피언 픽 -->
+  <div id="s1-phase2" style="display:none; flex:1; flex-direction:column; min-height:0;">
+    <div id="s1-main">
+      <div class="s1-side" id="s1-side-a">
+        <div class="side-title side-title-a">🔵 TEAM A</div>
+        <div id="slots-a"></div>
+      </div>
+      <div id="s1-center">
+        <div id="s1-status"></div>
+        <div id="s1-pool"></div>
+      </div>
+      <div class="s1-side" id="s1-side-b">
+        <div class="side-title side-title-b">🔴 TEAM B</div>
+        <div id="slots-b"></div>
+      </div>
+    </div>
+    <div id="s1-footer">
+      <button id="auto-pick-btn">🎲 AUTO PICK</button>
+      <button id="start-btn" disabled>▶ START</button>
+      <div id="start-tip"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SCENE 2 ═══ -->
+<div id="scene2" class="scene">
+  <div id="s2-title">⚙ 전투 데이터 분석 중...</div>
+  <div id="s2-body">
+    <div class="s2-team-section s2-team-section-a">
+      <div class="s2-team-header s2-team-header-a">🔵 TEAM A</div>
+      <div class="s2-row" id="s2-row-a"></div>
+    </div>
+    <div class="s2-team-section">
+      <div class="s2-team-header s2-team-header-b">🔴 TEAM B</div>
+      <div class="s2-row" id="s2-row-b"></div>
+    </div>
+  </div>
+  <div id="s2-fight">⚔ 전투 시작! ⚔</div>
+</div>
+
+<!-- ═══ SCENE 3 ═══ -->
+<div id="scene3" class="scene">
+  <div style="position:relative;display:inline-block;">
+    <canvas id="battle-canvas" width="1600" height="680"></canvas>
+    <div id="skill-popup"></div>
+  </div>
+</div>
+
+<!-- ═══ SCENE 4 ═══ -->
+<div id="scene4" class="scene">
+  <canvas id="s4-particles"></canvas>
+  <div id="s4-winner-zone">
+    <div id="s4-winner-label"></div>
+    <div id="s4-winner-name"></div>
+    <canvas id="s4-winner-canvas" width="120" height="120"></canvas>
+  </div>
+  <div id="s4-table-wrap">
+    <table id="s4-table">
+      <thead><tr><th>순위</th><th>팀</th><th>플레이어</th><th>챔피언</th><th>타입</th><th>성장등급</th><th>누적 딜량</th><th>생존</th></tr></thead>
+      <tbody id="s4-tbody"></tbody>
+    </table>
+  </div>
+  <div id="s4-buttons">
+    <button class="s4btn pri" onclick="shareResult()">📸 결과 공유</button>
+    <button class="s4btn" onclick="restartGame()">↩ 다시하기</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ══════════════════════════════════════════════
+   SOUND SYSTEM
+   sounds/ 폴더에 아래 파일명으로 넣으면 자동 재생됩니다.
+   ─────────────────────────────────────────────
+   sounds/click.mp3    — UI 버튼 클릭
+   sounds/count.mp3    — 카운트다운 숫자 (3, 2, 1)
+   sounds/fight.mp3    — 전투 시작 ("시작!")
+   sounds/slash.mp3    — 근접 공격
+   sounds/crit.mp3     — 크리티컬 히트
+   sounds/shoot.mp3    — 원거리 발사
+   sounds/hit.mp3      — 피격
+   sounds/skill.mp3    — 스킬 시전
+   sounds/freeze.mp3   — 시간 정지
+   sounds/death.mp3    — 캐릭터 사망
+   sounds/victory.mp3  — 승리 확정
+══════════════════════════════════════════════ */
+const SFX_VOL = {
+  click:0.6, fight:0.9, pick:0.75,
+  slash:0.65, crit:0.9, shoot:0.5, hit:0.45,
+  skill:0.8, freeze:0.85, death:0.75, victory:1.0
+};
+const _sfxBuf = {};
+(function initSounds(){
+  for(const key of Object.keys(SFX_VOL)){
+    // .mp3 우선, 없으면 .wav 시도
+    const a = new Audio(`sounds/${key}.mp3`);
+    a.preload='auto'; a.volume=SFX_VOL[key];
+    a.onerror=()=>{ a.src=`sounds/${key}.wav`; };
+    _sfxBuf[key]=a;
+  }
+})();
+
+function playSound(key){
+  const src=_sfxBuf[key]; if(!src) return;
+  try{ const a=src.cloneNode(); a.volume=SFX_VOL[key]??0.7; a.play().catch(()=>{}); }catch(e){}
+}
+
+// ── BGM 시스템 (루프 재생) ──────────────────────────────
+let _bgm=null;
+function startBGM(file,vol=0.38){
+  stopBGM();
+  _bgm=new Audio(`sounds/${file}`);
+  _bgm.loop=true; _bgm.volume=vol;
+  _bgm.play().catch(()=>{});
+}
+function stopBGM(fadeMs=600){
+  if(!_bgm) return;
+  const a=_bgm; _bgm=null;
+  if(fadeMs<=0){ a.pause(); return; }
+  const step=a.volume/(fadeMs/50);
+  const id=setInterval(()=>{
+    a.volume=Math.max(0,a.volume-step);
+    if(a.volume<=0){ clearInterval(id); a.pause(); }
+  },50);
+}
+
+// 모든 버튼에 클릭음 자동 적용 (DOM 로드 후)
+document.addEventListener('click', e=>{
+  if(e.target.closest('button')) playSound('click');
+}, true);
+
+/* ══════════════════════════════════════════════
+   DATA
+══════════════════════════════════════════════ */
+const CHAMPIONS = {
+  iron:{ name:'아이언', cls:'전사',     badge:'warrior',    atkType:'melee',  range:1.6, size:1.1, hp:1800,atk:120,def:80, sp:30,  color:'#60a5fa',
+    skills:['방패 강타','돌진','무적의 방어막'], sm:[1.5,1.8,2.5],
+    hint:{S:'오늘따라 방패가 유독 가볍다...',A:'몸 상태가 나쁘지 않군.',B:'평소와 다름없다.',C:'어깨가 좀 무겁네.',D:'오늘은... 좀 힘든 날이다.'},
+    quote:'"내가 막는다. 아무도 못 지나간다."' },
+  sera:{ name:'세라', cls:'마법사',    badge:'mage',       atkType:'ranged', range:5.0, size:0.85, hp:900, atk:60, def:20, sp:180, color:'#f472b6',
+    skills:['파이어볼','블리자드','메테오'], sm:[1.5,1.8,2.5],
+    hint:{S:'마력이 끓어오른다. 오늘은 다르다.',A:'마나 흐름이 안정적이야.',B:'평소 수준의 마력이군.',C:'집중이 잘 안 되는 날이네.',D:'마법진이... 흐릿하게 보인다.'},
+    quote:'"이 마법 한 방으로 끝낼게."' },
+  lin: { name:'린', cls:'암살자',    badge:'assassin',   atkType:'melee',  range:1.3, size:0.75, hp:1100,atk:160,def:30, sp:90,  color:'#34d399',
+    skills:['그림자 베기','독 단검','처형의 일격'], sm:[1.5,1.8,2.5],
+    hint:{S:'몸이 그림자처럼 가볍다.',A:'날이 잘 서 있어.',B:'뭐, 충분하지.',C:'발걸음이 좀 무겁군.',D:'오늘은 그냥 도망칠까.'},
+    quote:'"…눈 깜짝할 새에 끝난다."' },
+  gork:{ name:'고르', cls:'탱커',     badge:'tank',       atkType:'melee',  range:1.9, size:1.4, hp:2200,atk:100,def:100,sp:20,  color:'#fb923c',
+    skills:['지진 발구르기','도발','분노의 포효'], sm:[1.5,1.8,2.5],
+    hint:{S:'으하하! 오늘 나 건드리면 뼈도 못 추린다!',A:'근육이 들끓고 있어!',B:'뭐 맨날 이 정도지.',C:'어제 과음했나...',D:'으... 허리가 왜 이래.'},
+    quote:'"으하하! 뼈가 부서지는 소리가 들리냐?!"' },
+  ara: { name:'아라', cls:'힐러',     badge:'healer',     atkType:'ranged', range:4.5, size:0.8, hp:800, atk:50, def:25, sp:140, color:'#86efac',
+    skills:['빛의 화살','치유의 손길','부활의 기적'], sm:[1.5,1.8,2.5],
+    hint:{S:'성스러운 빛이 온몸을 감싸고 있어.',A:'오늘 치유력이 좋은 것 같아.',B:'뭐, 다치면 고쳐주지.',C:'오늘따라 마나 회복이 느리네.',D:'나도 힐 받고 싶다...'},
+    quote:'"다치면 내가 고쳐줄게. 근데 넌 고쳐줄 생각 없어."' },
+  kai: { name:'카이', cls:'궁수',     badge:'archer',     atkType:'ranged', range:5.0, size:0.9, hp:1000,atk:150,def:25, sp:60,  color:'#fde68a',
+    skills:['정밀 사격','폭발 화살','레인 오브 애로우'], sm:[1.5,1.8,2.5],
+    hint:{S:'오늘은 눈이 유독 또렷하다.',A:'조준이 잘 잡히는 날이야.',B:'뭐, 쏘면 맞겠지.',C:'손이 좀 떨리네.',D:'화살이 몇 개 남지도 않았는데.'},
+    quote:'"이미 조준은 끝났어. 움직여도 소용없어."' },
+  zex: { name:'젝스', cls:'마법검사', badge:'spellblade', atkType:'melee',  range:2.0, size:1.0, hp:1200,atk:140,def:50, sp:100, color:'#c084fc',
+    skills:['마검 베기','번개 참격','검기 폭발'], sm:[1.5,1.8,2.5],
+    hint:{S:'검과 마법이 완벽하게 공명하고 있다.',A:'검기 흐름이 좋은 편이야.',B:'보통 수준이지 뭐.',C:'마법 쪽이 좀 부족한 날이네.',D:'검도 마법도 오늘은 영 아니야.'},
+    quote:'"마법과 검, 둘 다 맛봐라."' },
+  luna:{ name:'루나', cls:'서포터',   badge:'support',    atkType:'ranged', range:4.5, size:0.85, hp:850, atk:70, def:30, sp:160, color:'#7dd3fc',
+    skills:['속박의 사슬','빙결 장판','시간 정지'], sm:[1.5,1.8,2.5],
+    hint:{S:'시간의 흐름이 손에 잡힐 것 같다.',A:'오늘 시간 감각이 예리해.',B:'뭐, 늘 하던 대로.',C:'시야가 좀 흐린 날이네.',D:'오늘은 시간이 나를 외면하는 것 같아.'},
+    quote:'"시간은 내 편이야."' },
+  thorn:{ name:'쏜', cls:'자연술사', badge:'mage',       atkType:'melee',  range:1.8, size:1.2, hp:1500,atk:130,def:60, sp:80,  color:'#4ade80',
+    skills:['가시 강타','덩굴 묶기','자연의 분노'], sm:[1.5,1.8,2.5],
+    hint:{S:'대지의 기운이 온몸을 관통한다.',A:'뿌리가 내 의지에 반응하고 있어.',B:'뭐, 나무처럼 버티면 되지.',C:'오늘은 자연이 좀 조용하네.',D:'땅이... 무겁게 느껴진다.'},
+    quote:'"꺾이지 않는 건 나무만이 아니다."' },
+  echo: { name:'에코', cls:'음유시인', badge:'support',   atkType:'ranged', range:4.8, size:0.9, hp:950, atk:110,def:20, sp:130, color:'#e879f9',
+    skills:['음파 폭발','환영 난사','공명 붕괴'], sm:[1.5,1.8,2.5],
+    hint:{S:'소리가 내 손끝에서 춤을 추고 있어.',A:'오늘따라 공명이 잘 맞는다.',B:'뭐, 소리는 어디든 퍼지니까.',C:'잡음이 좀 많은 날이네.',D:'음... 귀가 먹먹하다.'},
+    quote:'"내 목소리는 심장까지 닿는다."' }
+};
+const CIDS = Object.keys(CHAMPIONS);
+const GRADES = ['S','A','B','C','D'];
+const GWEIGHT = [10,25,35,20,10];
+const GMULT   = {S:1.6,A:1.25,B:1.0,C:0.8,D:0.55};
+const GCLS    = {S:'grade-S',A:'grade-A',B:'grade-B',C:'grade-C',D:'grade-D'};
+const BCLS    = {warrior:'badge-warrior',mage:'badge-mage',assassin:'badge-assassin',
+                 tank:'badge-tank',healer:'badge-healer',archer:'badge-archer',spellblade:'badge-spellblade',support:'badge-support'};
+const TEAM_COLOR = ['#60a5fa','#f87171'];
+const TEAM_NAME  = ['TEAM A','TEAM B'];
+
+/* ══════════════════════════════════════════════
+   SPRITE SYSTEM
+══════════════════════════════════════════════ */
+const SW=36, SH=28; // sprite raw pixels (before scale)
+const SS=2;          // sprite scale
+const SPW=SW*SS, SPH=SH*SS;
+const SPF=13*SS;     // 발 위치: raw row 13 (legs bottom) × scale = 26px
+
+function drawRaw(ctx, id, ox, oy) {
+  const ch=CHAMPIONS[id], C=ch.color;
+  const SK='#f0c898', DK='#0d0d1a', HR='#2a1a0a';
+  function px(x,y,c){ ctx.fillStyle=c; ctx.fillRect(ox+x,oy+y,1,1); }
+
+  // Head
+  [[4,0,HR],[5,0,HR],[6,0,HR],[7,0,HR],[8,0,HR],[9,0,HR],[10,0,HR],[11,0,HR],
+   [3,1,DK],[4,1,SK],[5,1,SK],[6,1,SK],[7,1,SK],[8,1,SK],[9,1,SK],[10,1,SK],[11,1,SK],[12,1,DK],
+   [3,2,DK],[4,2,SK],[5,2,SK],[6,2,SK],[7,2,SK],[8,2,SK],[9,2,SK],[10,2,SK],[11,2,SK],[12,2,DK],
+   [3,3,DK],[4,3,SK],[5,3,SK],[6,3,SK],[7,3,SK],[8,3,SK],[9,3,SK],[10,3,SK],[11,3,SK],[12,3,DK],
+   [4,4,DK],[5,4,SK],[6,4,SK],[7,4,SK],[8,4,SK],[9,4,SK],[10,4,SK],[11,4,DK],
+   // torso
+   [4,5,DK],[5,5,C],[6,5,C],[7,5,C],[8,5,C],[9,5,C],[10,5,C],[11,5,DK],
+   [3,6,DK],[4,6,C],[5,6,C],[6,6,C],[7,6,C],[8,6,C],[9,6,C],[10,6,C],[11,6,C],[12,6,DK],
+   [3,7,DK],[4,7,C],[5,7,C],[6,7,C],[7,7,C],[8,7,C],[9,7,C],[10,7,C],[11,7,C],[12,7,DK],
+   [3,8,DK],[4,8,C],[5,8,C],[6,8,C],[7,8,C],[8,8,C],[9,8,C],[10,8,C],[11,8,C],[12,8,DK],
+   [4,9,DK],[5,9,C],[6,9,C],[7,9,C],[8,9,C],[9,9,C],[10,9,C],[11,9,DK],
+   // arms
+   [2,6,DK],[3,6,SK],[2,7,SK],[14,6,DK],[13,6,SK],[14,7,SK],
+   [2,8,SK],[2,9,SK],[14,8,SK],[14,9,SK],
+   // legs
+   [5,10,DK],[6,10,C],[7,10,C],[8,10,DK],[9,10,C],[10,10,C],[11,10,DK],
+   [5,11,DK],[6,11,C],[7,11,C],[8,11,DK],[9,11,C],[10,11,C],[11,11,DK],
+   [5,12,DK],[6,12,DK],[7,12,DK],[9,12,DK],[10,12,DK],[11,12,DK],
+  ].forEach(([x,y,c])=>px(x,y,c));
+
+  // Per-champion weapon / accessory
+  switch(id){
+    case 'iron':
+      // Big shield (left) — melee visual: chunky
+      for(let y=5;y<=10;y++) px(0,y,'#3b82f6');
+      px(-1,6,'#93c5fd');px(-1,7,'#93c5fd');px(-1,8,'#93c5fd');
+      // Sword (right)
+      for(let y=4;y<=11;y++) px(15,y,'#c0c0c0');
+      px(14,5,'#aaa');px(16,5,'#aaa');
+      break;
+    case 'sera':
+      // Long staff + glowing tip — ranged: taller weapon
+      for(let y=0;y<=12;y++) px(15,y,'#8b5cf6');
+      [14,15,16].forEach(x=>[0,1].forEach(y=>px(x,y,'#f472b6')));
+      px(15,-1,'#fff');
+      break;
+    case 'lin':
+      // Dual short daggers — melee: both sides
+      for(let y=6;y<=10;y++){px(0,y,'#34d399');px(15,y,'#34d399');}
+      px(0,5,'#6ee7b7');px(15,5,'#6ee7b7');
+      break;
+    case 'gork':
+      // Huge axe — melee: oversized
+      for(let y=2;y<=12;y++) px(15,y,'#9ca3af');
+      [14,16].forEach(x=>[2,3,4,5].forEach(y=>px(x,y,'#fb923c')));
+      break;
+    case 'ara':
+      // Holy staff with cross — ranged
+      for(let y=0;y<=12;y++) px(15,y,'#86efac');
+      [14,15,16,17].forEach(x=>px(x,1,'#fff'));
+      px(15,0,'#fff');px(15,2,'#fff');
+      break;
+    case 'kai':
+      // Bow (arc) — ranged
+      ctx.strokeStyle='#fde68a';ctx.lineWidth=1;
+      ctx.beginPath();ctx.arc(ox+15.5,oy+7,6,-Math.PI*.7,Math.PI*.7);ctx.stroke();
+      for(let y=5;y<=9;y++) px(15,y,'#fde68a');
+      // arrow nocked
+      px(15,6,'#d4a574');px(15,7,'#d4a574');px(15,8,'#d4a574');
+      break;
+    case 'zex':
+      // Longsword + magic aura — melee
+      for(let y=2;y<=12;y++) px(15,y,'#c084fc');
+      px(14,4,'#c084fc');px(16,4,'#c084fc');
+      px(14,3,'#e9d5ff');px(16,3,'#e9d5ff');
+      break;
+    case 'luna':
+      // Floating orb — ranged
+      [[14,6,'#7dd3fc'],[15,6,'#bae6fd'],[16,6,'#7dd3fc'],
+       [14,7,'#bae6fd'],[15,7,'#fff'],[16,7,'#bae6fd'],
+       [14,8,'#7dd3fc'],[15,8,'#bae6fd'],[16,8,'#7dd3fc']].forEach(([x,y,c])=>px(x,y,c));
+      break;
+    case 'thorn':
+      // Vine whip — melee, nature color
+      for(let y=3;y<=11;y++) px(15,y,'#4ade80');
+      px(16,3,'#4ade80');px(17,4,'#4ade80');px(16,5,'#4ade80');
+      px(14,3,'#86efac');px(15,2,'#86efac');
+      // leaf accents
+      px(0,6,'#4ade80');px(0,7,'#4ade80');px(1,5,'#4ade80');
+      break;
+    case 'echo':
+      // Sound wave rings — ranged
+      ctx.strokeStyle='#e879f9'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.arc(ox+16,oy+7,4,0,Math.PI*2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(ox+16,oy+7,7,-Math.PI*.5,Math.PI*.5); ctx.stroke();
+      for(let y=5;y<=9;y++) px(15,y,'#e879f9');
+      px(15,6,'#f0abfc');px(15,7,'#fff');px(15,8,'#f0abfc');
+      break;
+  }
+
+  // Melee characters get a slight "heavy" outline boost (extra dark border pixels)
+  if(CHAMPIONS[id].atkType==='melee'){
+    ctx.fillStyle='#00000044';
+    [[3,0],[12,0],[3,5],[12,5],[3,9],[12,9]].forEach(([x,y])=>px(x,y,'#00000055'));
+  }
+}
+
+/* Sprite cache */
+const SC={};
+function buildCache(){
+  CIDS.forEach(id=>{
+    [1,-1].forEach(dir=>{
+      const key=dir>0?id:id+'_f';
+      const oc=document.createElement('canvas');
+      oc.width=SPW; oc.height=SPH;
+      const ctx=oc.getContext('2d');
+      ctx.imageSmoothingEnabled=false;
+      ctx.save();
+      if(dir<0){ ctx.translate(SPW,0); ctx.scale(-1,1); }
+      ctx.scale(SS,SS);
+      drawRaw(ctx,id,10,0); // 캐릭터 아트 중심을 캔버스 중앙(SPW/2≈36)에 정렬
+      ctx.restore();
+      SC[key]=oc;
+    });
+  });
+}
+function getSprite(id,dir){ return dir<0?SC[id+'_f']:SC[id]; }
+
+function drawMini(canvas,id){
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.imageSmoothingEnabled=false;
+  const sc=canvas.width/SPW;
+  ctx.save();ctx.scale(sc,sc);ctx.drawImage(SC[id],0,0);ctx.restore();
+}
+
+/* ══════════════════════════════════════════════
+   GLOBAL STATE
+══════════════════════════════════════════════ */
+let players=[], winTeam=-1;
+let playerCount=4;
+const sel={};       // sel[playerIdx] = championId
+const nameVals={};  // nameVals[playerIdx] = name string
+let pickOrder=[];   // sequence of player indices for picking
+let pickStep=0;     // current position in pickOrder
+
+/* ══════════════════════════════════════════════
+   SCENE 1 — LOL-STYLE PICK
+══════════════════════════════════════════════ */
+function teamOf(idx){ return idx%2; }          // 0=A, 1=B
+function sizeA(n){ return Math.ceil(n/2); }
+function sizeB(n){ return Math.floor(n/2); }
+
+// Pick order: A1→B1→B2→A2→A3→B3→... (snake draft)
+function buildPickOrder(n){
+  const a=[], b=[];
+  for(let i=0;i<n;i++){ (i%2===0?a:b).push(i); }
+  const order=[];
+  let ai=0, bi=0, flip=false;
+  while(ai<a.length||bi<b.length){
+    if(!flip){
+      if(ai<a.length) order.push(a[ai++]);
+      if(bi<b.length) order.push(b[bi++]);
+    } else {
+      if(bi<b.length) order.push(b[bi++]);
+      if(ai<a.length) order.push(a[ai++]);
+    }
+    flip=!flip;
+  }
+  return order;
+}
+
+// ── 3단계 플로우 상태 ──
+let s1Phase=0; // 0:인원수 1:이름입력 2:챔피언픽
+
+function updatePhaseDots(){
+  const wrap=document.getElementById('s1-phase-indicator');
+  wrap.innerHTML='';
+  ['인원','이름','픽'].forEach((label,i)=>{
+    const dot=document.createElement('div');
+    dot.className='s1-phase-dot'+(i<s1Phase?' done':i===s1Phase?' active':'');
+    dot.title=label;
+    wrap.appendChild(dot);
+  });
+}
+
+function showPhase(n){
+  s1Phase=n;
+  updatePhaseDots();
+  document.getElementById('s1-phase0').style.display=n===0?'flex':'none';
+  document.getElementById('s1-phase1').style.display=n===1?'flex':'none';
+  document.getElementById('s1-phase2').style.display=n===2?'flex':'none';
+}
+
+function initS1(){
+  // Phase 0: 인원 수 버튼
+  const wrap=document.getElementById('cnt-btns');
+  wrap.innerHTML='';
+  for(let i=2;i<=10;i++){
+    const b=document.createElement('button');
+    b.className='cnt-btn'+(i===playerCount?' sel':'');
+    b.textContent=i; b.dataset.n=i;
+    b.addEventListener('click',()=>{
+      playerCount=i;
+      document.querySelectorAll('.cnt-btn').forEach(b2=>b2.classList.toggle('sel',+b2.dataset.n===i));
+    });
+    wrap.appendChild(b);
+  }
+  document.getElementById('phase0-next-btn').onclick=()=>{ goToPhase1(); };
+
+  showPhase(0);
+}
+
+function goToPhase1(){
+  // 이름 입력 그리드 생성
+  const grid=document.getElementById('s1-name-grid');
+  grid.innerHTML='';
+  for(let i=0;i<playerCount;i++){
+    const t=teamOf(i);
+    const tIdx=Math.floor(i/2)+1;
+    const row=document.createElement('div');
+    row.className=`name-row name-row-${t===0?'a':'b'}`;
+    const label=t===0?`🔵 A${tIdx}`:`🔴 B${tIdx}`;
+    const saved=nameVals[i]||'';
+    row.innerHTML=`<span class="name-row-label name-row-label-${t===0?'a':'b'}">${label}</span>
+      <input class="slot-name" id="nname-${i}" maxlength="8" placeholder="플레이어 ${i+1}" value="${saved}" style="flex:1;">`;
+    row.querySelector(`#nname-${i}`).addEventListener('input',e=>{ nameVals[i]=e.target.value; });
+    grid.appendChild(row);
+  }
+  // 첫 번째 인풋에 포커스
+  setTimeout(()=>{ const f=document.getElementById('nname-0'); if(f) f.focus(); }, 80);
+
+  document.getElementById('phase1-next-btn').onclick=()=>{
+    // 이름 확정
+    for(let i=0;i<playerCount;i++){
+      const el=document.getElementById(`nname-${i}`);
+      if(el) nameVals[i]=el.value.trim()||`플레이어 ${i+1}`;
+    }
+    goToPhase2();
+  };
+  showPhase(1);
+}
+
+function goToPhase2(){
+  Object.keys(sel).forEach(k=>delete sel[k]);
+  pickStep=0;
+  pickOrder=buildPickOrder(playerCount);
+  renderSlots();
+  renderPool();
+  updatePickState();
+  showPhase(2);
+  startBGM('pickbgm.wav', 0.30); // 픽 화면 앰비언트 BGM
+}
+
+function renderSlots(){
+  const sA=document.getElementById('slots-a'), sB=document.getElementById('slots-b');
+  sA.innerHTML=''; sB.innerHTML='';
+  for(let i=0;i<playerCount;i++){
+    const t=teamOf(i);
+    const tIdx=Math.floor(i/2)+1;
+    const slot=document.createElement('div');
+    slot.className=`p-slot p-slot-${t===0?'a':'b'}`; slot.id=`slot-${i}`;
+    const badge=t===0
+      ?`<span class="slot-badge slot-badge-a">A${tIdx}</span>`
+      :`<span class="slot-badge slot-badge-b">B${tIdx}</span>`;
+    const name=nameVals[i]||`플레이어 ${i+1}`;
+    slot.innerHTML=`${badge}
+      <span class="slot-champ-name" style="font-size:clamp(8px,0.9vw,11px);color:#e2e8f0;">${name}</span>
+      <div class="slot-pick-area" id="spick-${i}"><span class="slot-waiting">대기 중...</span></div>`;
+    (t===0?sA:sB).appendChild(slot);
+  }
+}
+
+function renderPool(){
+  const pool=document.getElementById('s1-pool');
+  pool.innerHTML='';
+  CIDS.forEach(cid=>{
+    const ch=CHAMPIONS[cid];
+    const card=document.createElement('div');
+    card.className='pool-card'; card.dataset.cid=cid; card.id=`pc-${cid}`;
+    const cv=document.createElement('canvas'); cv.width=56; cv.height=56;
+    drawMini(cv,cid);
+    card.appendChild(cv);
+    card.insertAdjacentHTML('beforeend',`
+      <span class="pool-card-name">${ch.name}</span>
+      <div class="pool-card-badges">
+        <span class="cb ${BCLS[ch.badge]}">${ch.cls}</span>
+        <span class="cm-type ${ch.atkType==='melee'?'type-melee':'type-ranged'}">${ch.atkType==='melee'?'⚔':'🏹'}</span>
+      </div>
+      <div class="taken-dot"></div>`);
+    card.addEventListener('click',()=>poolClick(cid));
+    pool.appendChild(card);
+  });
+}
+
+function poolClick(cid){
+  if(pickStep>=pickOrder.length) return;
+  playSound('pick');
+  const pIdx=pickOrder[pickStep];
+  sel[pIdx]=cid; pickStep++;
+  const area=document.getElementById(`spick-${pIdx}`);
+  const ch=CHAMPIONS[cid];
+  const cv=document.createElement('canvas'); cv.width=44; cv.height=44; drawMini(cv,cid);
+  area.innerHTML=''; area.appendChild(cv);
+  area.insertAdjacentHTML('beforeend',`
+    <span class="slot-champ-name">${ch.name}</span>
+    <span class="slot-champ-type cm-type ${ch.atkType==='melee'?'type-melee':'type-ranged'}">${ch.atkType==='melee'?'⚔ 근거리':'🏹 원거리'}</span>`);
+  const card=document.getElementById(`pc-${cid}`);
+  card.classList.add('taken', teamOf(pIdx)===0?'taken-a':'taken-b');
+  updatePickState();
+}
+
+function updatePickState(){
+  document.querySelectorAll('.p-slot').forEach(s=>s.classList.remove('current-a','current-b'));
+  const status=document.getElementById('s1-status');
+  const startBtn=document.getElementById('start-btn');
+
+  if(pickStep>=pickOrder.length){
+    status.style.color='#22c55e';
+    status.textContent='✓ 모든 챔피언 선택 완료 — START를 눌러주세요';
+    startBtn.disabled=false;
+    document.getElementById('start-tip').textContent='';
+    return;
+  }
+
+  const pIdx=pickOrder[pickStep];
+  const t=teamOf(pIdx);
+  const tIdx=Math.floor(pIdx/2)+1;
+  const playerName=nameVals[pIdx]||`플레이어 ${pIdx+1}`;
+  const teamLabel=t===0?'🔵 A팀':'🔴 B팀';
+  status.style.color=t===0?'#60a5fa':'#f87171';
+  // "플레이어 이름 차례" 표시
+  status.textContent=`${teamLabel} · ${playerName} 의 차례`;
+
+  const slot=document.getElementById(`slot-${pIdx}`);
+  if(slot) slot.classList.add(t===0?'current-a':'current-b');
+  const area=document.getElementById(`spick-${pIdx}`);
+  if(area) area.innerHTML=`<span class="slot-current-txt">선택 중...</span>`;
+  startBtn.disabled=true;
+}
+
+document.getElementById('auto-pick-btn').addEventListener('click',()=>{
+  // 현재 남은 픽 수만큼 랜덤으로 채움
+  const allIds=CIDS.slice();
+  const usedIds=new Set(Object.values(sel));
+  const available=allIds.filter(id=>!usedIds.has(id));
+  // 셔플
+  for(let i=available.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [available[i],available[j]]=[available[j],available[i]];
+  }
+  let ai=0;
+  while(pickStep<pickOrder.length && ai<available.length){
+    poolClick(available[ai++]);
+  }
+});
+
+document.getElementById('start-btn').addEventListener('click',()=>{
+  players=[];
+  for(let i=0;i<playerCount;i++){
+    const name=nameVals[i]||`플레이어 ${i+1}`;
+    const cid=sel[i], ch=CHAMPIONS[cid], t=teamOf(i);
+    players.push({
+      idx:i, name, championId:cid, team:t,
+      grade:null, multiplier:null,
+      hp:ch.hp, maxHp:ch.hp, totalDmg:0, alive:true,
+      wx:0, wy:0, tvx:0, tvy:0, vx:0, vy:0, dir:t===0?1:-1,
+      atkTimer:0, skillCd:2+Math.random()*3, deathTime:-1, flashTimer:0,
+      size:ch.size||1.0, range:ch.range
+    });
+  }
+  switchScene(1,2); startS2();
+});
+
+/* ══════════════════════════════════════════════
+   SCENE 2 — GROWTH REVEAL
+══════════════════════════════════════════════ */
+function wGrade(){
+  const r=Math.random()*100; let a=0;
+  for(let i=0;i<GRADES.length;i++){ a+=GWEIGHT[i]; if(r<a) return GRADES[i]; }
+  return 'B';
+}
+
+function startS2(){
+  players.forEach(p=>{ p.grade=wGrade(); p.multiplier=GMULT[p.grade]; });
+  document.getElementById('s2-fight').classList.remove('show');
+
+  const rowA=document.getElementById('s2-row-a');
+  const rowB=document.getElementById('s2-row-b');
+  rowA.innerHTML=''; rowB.innerHTML='';
+
+  // Determine sprite canvas size based on team size (larger teams = smaller cards)
+  const nA=players.filter(p=>p.team===0).length;
+  const nB=players.filter(p=>p.team===1).length;
+  const maxN=Math.max(nA,nB,1);
+  // sprite size: 1 player → 96px, 5 players → 48px
+  const spriteSize=Math.max(36, Math.round(96 - (maxN-1)*10));
+
+  players.forEach((p,i)=>{
+    const ch=CHAMPIONS[p.championId];
+    const colCls=p.team===0?'s2c-a':'s2c-b';
+    const div=document.createElement('div');
+    div.className=`s2c ${colCls}`; div.id=`s2c-${i}`;
+    div.innerHTML=`<canvas width="${spriteSize}" height="${spriteSize}"></canvas>
+      <div class="s2c-name">${p.name}</div>
+      <div class="s2c-champ">${ch.name} ${ch.atkType==='melee'?'⚔':'🏹'}</div>
+      <div class="s2-hint" id="s2h-${i}"></div>
+      <div class="s2-grade" id="s2g-${i}"></div>
+      <div class="s2-quote" id="s2q-${i}"></div>`;
+    (p.team===0?rowA:rowB).appendChild(div);
+    drawMini(div.querySelector('canvas'),p.championId);
+  });
+
+  // Reveal order: A0, B0, A1, B1, ... (interleaved by team row, not card)
+  // But within each team, reveal left-to-right simultaneously across both teams
+  const teamA=players.filter(p=>p.team===0);
+  const teamB=players.filter(p=>p.team===1);
+  const maxLen=Math.max(teamA.length,teamB.length);
+
+  function revealPair(step){
+    if(step>=maxLen){
+      setTimeout(()=>{
+        document.getElementById('s2-fight').classList.add('show');
+        setTimeout(()=>{ switchScene(2,3); startBattle(); },900);
+      },400);
+      return;
+    }
+    // Reveal one from each team simultaneously
+    [teamA[step], teamB[step]].forEach(p=>{
+      if(!p) return;
+      const i=p.idx, ch=CHAMPIONS[p.championId];
+      document.getElementById(`s2c-${i}`).classList.add(p.team===0?'revealing-a':'revealing-b');
+      setTimeout(()=>{ const el=document.getElementById(`s2h-${i}`); el.textContent=ch.hint[p.grade]; el.classList.add('show'); },200);
+      setTimeout(()=>{ const el=document.getElementById(`s2g-${i}`); el.textContent=p.grade; el.className=`s2-grade ${GCLS[p.grade]} show`; },500);
+      setTimeout(()=>{ const el=document.getElementById(`s2q-${i}`); el.textContent=ch.quote; el.classList.add('show'); },800);
+    });
+    setTimeout(()=>revealPair(step+1),1100);
+  }
+  setTimeout(()=>revealPair(0),500);
+}
+
+/* ══════════════════════════════════════════════
+   SCENE 3 — ISO BATTLE
+══════════════════════════════════════════════ */
+const CW=1600,CH=680;
+const TW=48,TH=24;   // tile size (작은 타일, 더 촘촘한 맵)
+const WC=26,WR=22;   // 거의 정사각형 마름모 전장 (26×22 = 572 tiles)
+const OX=(CW-TW/2*(WC-WR+2))/2|0; // iso origin — (1600-24*(26-22+2))/2=728
+const OY=100;
+
+function i2s(wx,wy){ return {x:OX+(wx-wy)*TW/2, y:OY+(wx+wy)*TH/2}; }
+function wDist(a,b){ const dx=a.wx-b.wx,dy=a.wy-b.wy; return Math.sqrt(dx*dx+dy*dy); }
+
+let bCtx, groundImg=null;
+
+// map tiles/ 폴더에서 지면 타일만 로드 (prop 오브젝트 제외)
+// 지면 타일 인덱스: 0-21, 24-28, 30, 33, 35, 40
+const GROUND_TILE_IDS = [
+  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,
+  24,25,26,27,28,30,33,35,40
+];
+const mapTileImgs = [];
+(function loadMapTiles(){
+  for(let i=0;i<41;i++){
+    const img=new Image();
+    img.src=`map tiles/tile_${String(i).padStart(3,'0')}.png`;
+    mapTileImgs.push(img);
+  }
+})();
+
+let tileAssignment=[]; // [row][col] = mapTileImgs 인덱스 (배틀마다 재생성)
+
+function generateTileMap(){
+  tileAssignment=[];
+  for(let r=0;r<WR;r++){
+    tileAssignment[r]=[];
+    for(let c=0;c<WC;c++){
+      tileAssignment[r][c]=GROUND_TILE_IDS[Math.floor(Math.random()*GROUND_TILE_IDS.length)];
+    }
+  }
+}
+let particles=[], dmgNums=[], projectiles=[], slashFX=[];
+let timeFrozen=false, timeFreezeEnd=0, freezeTeam=-1; // freezeTeam: 어느 팀이 정지됐는지
+let slowMo=false, slowMoEnd=0, slowMoScale=1;
+let skillBubbles=[]; // {x,y,text,color,life,max}
+let shockwaves=[];   // {x,y,color,r,maxR,life,max}
+let screenFlash={alpha:0,color:'#fff'};
+let shake={x:0,y:0,power:0}; // 카메라 셰이크
+let gameOverFX={active:false,life:0,winTeam:-1,deathX:0,deathY:0};
+const champImgs={};  // championId → HTMLImageElement (loaded from img/champ_<id>.png)
+let lastT=0, startT=0, battleRAF=null, trophyRAF=null;
+
+/* Pre-bake ground */
+function bakeGround(){
+  const oc=document.createElement('canvas'); oc.width=CW; oc.height=CH;
+  const ctx=oc.getContext('2d');
+
+  // Sky
+  const sky=ctx.createLinearGradient(0,0,0,CH);
+  sky.addColorStop(0,'#060112'); sky.addColorStop(0.55,'#140a28'); sky.addColorStop(1,'#1e1040');
+  ctx.fillStyle=sky; ctx.fillRect(0,0,CW,CH);
+
+  // Stars
+  for(let i=0;i<90;i++){
+    const sx=(i*173+7)%CW, sy=(i*97+3)%Math.max(OY-20,60);
+    ctx.globalAlpha=0.2+0.7*(i%4)/4;
+    ctx.fillStyle='#fff'; ctx.fillRect(sx,sy,1+(i%2),1+(i%2));
+  }
+  ctx.globalAlpha=1;
+
+  // Far silhouette castle (배경 건물 — 좌우상단 영역에 배치)
+  ctx.fillStyle='#0e0520';
+  [[50,OY-90,65,90],[155,OY-65,50,65],[240,OY-110,65,110],
+   [760,OY-50,35,50],[840,OY-75,45,75],
+   [1000,OY-110,65,110],[1130,OY-65,50,65],[1330,OY-90,65,90],
+   [1460,OY-60,45,60]].forEach(([x,y,w,h])=>{
+    ctx.fillRect(x,y,w,h);
+    for(let bx=x;bx<x+w-8;bx+=16){ ctx.fillRect(bx,y-10,10,12); }
+  });
+
+  // 타일 맵 생성 (배틀마다 새 랜덤)
+  generateTileMap();
+
+  ctx.imageSmoothingEnabled=false; // 픽셀아트 타일 선명하게
+
+  // Iso tiles
+  // 타일 이미지는 32×32 정사각형 3D 등각 타일:
+  //   상단 16px = 다이아몬드 상단면 (2:1 비율)
+  //   하단 16px = 측면 (다음 행이 painter's algorithm으로 덮음)
+  // → 1:1 비율(TW×TW)로 그려서 찌그러짐 방지, 클리핑 없이 투명도로 처리
+  const fh=14;
+  for(let row=0;row<WR;row++){
+    for(let col=0;col<WC;col++){
+      const sc=i2s(col,row);
+      const alt=(col+row)%2===0;
+      const tileIdx=tileAssignment[row]?.[col]??0;
+      const tileImg=mapTileImgs[tileIdx];
+      const hasTile=tileImg&&tileImg.complete&&tileImg.naturalWidth>0;
+
+      if(hasTile){
+        // 클리핑 없이 TW×TW = 80×80 으로 그림
+        // 타일 좌 꼭짓점(픽셀 행 15/32)을 sc.y에 정렬
+        // 다이아몬드 측면은 다음 행이 painter's algorithm으로 덮음
+        const ty = Math.round(sc.y - 15/32*TW); // ≈ sc.y - 38
+        ctx.drawImage(tileImg, sc.x, ty, TW, TW);
+      } else {
+        // 폴백: 절차적 타일
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(sc.x,sc.y); ctx.lineTo(sc.x+TW/2,sc.y-TH/2);
+        ctx.lineTo(sc.x+TW,sc.y); ctx.lineTo(sc.x+TW/2,sc.y+TH/2);
+        ctx.closePath();
+        ctx.fillStyle=alt?'#1a1038':'#140d30'; ctx.fill();
+        ctx.strokeStyle='#2d1f6e55'; ctx.lineWidth=.5; ctx.stroke();
+        ctx.restore();
+        // 폴백 depth faces
+        ctx.beginPath();
+        ctx.moveTo(sc.x,sc.y); ctx.lineTo(sc.x+TW/2,sc.y+TH/2);
+        ctx.lineTo(sc.x+TW/2,sc.y+TH/2+fh); ctx.lineTo(sc.x,sc.y+fh); ctx.closePath();
+        ctx.fillStyle='#0c0618'; ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(sc.x+TW/2,sc.y+TH/2); ctx.lineTo(sc.x+TW,sc.y);
+        ctx.lineTo(sc.x+TW,sc.y+fh); ctx.lineTo(sc.x+TW/2,sc.y+TH/2+fh); ctx.closePath();
+        ctx.fillStyle='#110b28'; ctx.fill();
+      }
+    }
+  }
+
+  // Team zone markers
+  const zoneW=Math.max(3,Math.floor(WC*0.28)); // 팀 존 폭 (전장 크기에 비례)
+  const zoneH=Math.max(3,Math.floor(WR*0.28));
+  for(let row=0;row<WR;row++){
+    for(let col=0;col<WC;col++){
+      const sc=i2s(col,row);
+      let color=null;
+      if(col<zoneW && row>=WR-zoneH) color='#1d4ed820';        // A팀 좌측하단
+      else if(col>=WC-zoneW && row<zoneH) color='#991b1b20';   // B팀 우측상단
+      if(!color) continue;
+      ctx.beginPath();
+      ctx.moveTo(sc.x,sc.y); ctx.lineTo(sc.x+TW/2,sc.y-TH/2);
+      ctx.lineTo(sc.x+TW,sc.y); ctx.lineTo(sc.x+TW/2,sc.y+TH/2);
+      ctx.closePath(); ctx.fillStyle=color; ctx.fill();
+    }
+  }
+
+  groundImg=oc;
+}
+
+function startBattle(){
+  startBGM('bgm.wav', 0.40); // 배틀 BGM 시작
+  const cv=document.getElementById('battle-canvas');
+  bCtx=cv.getContext('2d'); bCtx.imageSmoothingEnabled=false;
+  groundImg=null; bakeGround(); // 배틀마다 새로 베이크 + 타일 랜덤 재배치
+
+  // Spread teams on opposite sides
+  const nA=players.filter(p=>p.team===0).length;
+  const nB=players.filter(p=>p.team===1).length;
+  let ai=0, bi=0;
+  players.forEach(p=>{
+    const ch=CHAMPIONS[p.championId];
+    p.hp=ch.hp; p.maxHp=ch.hp; p.totalDmg=0; p.alive=true;
+    p.deathTime=-1; p.flashTimer=0; p.atkTimer=0;
+    p.skillCd=2+Math.random()*3;
+    p.range=ch.range;   // 챔피언 기본값
+    p.size=ch.size||1.0;
+    // AI 상태
+    p.strafeAngle=Math.random()*Math.PI*2; // 현재 스트레이프 각도
+    p.strafeDir=Math.random()<.5?1:-1;     // 스트레이프 회전 방향
+    p.strafeTimer=0;                        // 방향 전환 타이머
+    p.dashTimer=0;                          // 대쉬 쿨다운
+    p.retreatTimer=0;                       // 후퇴 타이머
+    p.retreatCooldown=0;                    // 후퇴 재사용 대기
+    p.reengageTimer=0;                      // 후퇴 후 강제 교전 타이머
+    p.jukeCd=0;                             // 페이크 무빙 쿨
+    p.aggression=0.4+Math.random()*0.6;    // 공격성 (개인차)
+    p.reactionDelay=0.08+Math.random()*0.12; // 반응 지연
+    // 시작 위치
+    // A팀: 좌측하단 = 낮은 wx, 높은 wy (iso에서 좌하단 코너)
+    // B팀: 우측상단 = 높은 wx, 낮은 wy (iso에서 우상단 코너)
+    const spread=Math.max(WR-2.0, 1.0); // wy 방향 분포 범위
+    if(p.team===0){
+      const col=ai%2, row=Math.floor(ai/2);
+      const rows=Math.ceil(nA/2)||1;
+      p.wx=0.8+col*1.3+(Math.random()-.5)*0.25;
+      p.wy=(WR-0.8)-row*(spread/Math.max(rows-1,1))+(Math.random()-.5)*0.25;
+      p.dir=1; ai++;
+    } else {
+      const col=bi%2, row=Math.floor(bi/2);
+      const rows=Math.ceil(nB/2)||1;
+      p.wx=(WC-0.8)-col*1.3+(Math.random()-.5)*0.25;
+      p.wy=0.8+row*(spread/Math.max(rows-1,1))+(Math.random()-.5)*0.25;
+      p.dir=-1; bi++;
+    }
+    p.vx=0; p.vy=0; p.tvx=0; p.tvy=0;
+  });
+
+  particles=[]; dmgNums=[]; projectiles=[]; slashFX=[]; skillBubbles=[]; shockwaves=[]; screenFlash={alpha:0,color:'#fff'};
+  shake={x:0,y:0,power:0}; gameOverFX={active:false,life:0,winTeam:-1,deathX:0,deathY:0};
+  timeFrozen=false; timeFreezeEnd=0; freezeTeam=-1; slowMo=false; slowMoScale=1; winTeam=-1;
+  if(battleRAF) cancelAnimationFrame(battleRAF);
+
+  // 카운트다운 후 배틀 시작
+  startCountdown();
+}
+
+function startCountdown(){
+  if(!groundImg) bakeGround();
+  const ctx=bCtx;
+  const FADE_MS=550; // 페이드인 시간
+  const t0=performance.now();
+  let cdRAF=null;
+
+  function cdLoop(now){
+    const elapsed=now-t0;
+    const progress=Math.min(elapsed/FADE_MS,1); // 0→1
+
+    // 배경만 그리기 (캐릭터 없음)
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(groundImg,0,0);
+
+    // 검정 → 투명 페이드인
+    const alpha=1-progress;
+    if(alpha>0){
+      ctx.fillStyle=`rgba(0,0,0,${alpha})`;
+      ctx.fillRect(0,0,CW,CH);
+    }
+
+    if(progress>=1){
+      cancelAnimationFrame(cdRAF);
+      playSound('fight');
+      startT=performance.now(); lastT=startT;
+      battleRAF=requestAnimationFrame(battleLoop);
+      return;
+    }
+    cdRAF=requestAnimationFrame(cdLoop);
+  }
+  cdRAF=requestAnimationFrame(cdLoop);
+}
+
+function battleLoop(now){
+  let dt=Math.min((now-lastT)/1000,0.05); lastT=now;
+
+  // Slow-mo on skill cast
+  if(slowMo){
+    if(now>slowMoEnd){ slowMo=false; slowMoScale=1; }
+    else { slowMoScale=0.15; }
+  }
+  dt*=slowMoScale;
+
+  if(timeFrozen && now>timeFreezeEnd){ timeFrozen=false; freezeTeam=-1; }
+  updateBattle(dt,now);
+  renderBattle(now);
+
+  // Check win condition
+  const aAlive=players.some(p=>p.team===0&&p.alive);
+  const bAlive=players.some(p=>p.team===1&&p.alive);
+  if(!aAlive||!bAlive){
+    if(!gameOverFX.active){
+      // killPlayer가 아직 gameOverFX를 못 세팅한 엣지 케이스 대비
+      gameOverFX.active=true; gameOverFX.life=2.8;
+      gameOverFX.winTeam=aAlive?0:1;
+    }
+    if(winTeam===-1) winTeam=aAlive?0:1;
+    renderBattle(now);
+    if(gameOverFX.life<=0){
+      cancelAnimationFrame(battleRAF); battleRAF=null;
+      setTimeout(showResult,200);
+      return;
+    }
+  }
+  battleRAF=requestAnimationFrame(battleLoop);
+}
+
+/* ── AI & combat ── */
+function updateBattle(dt,now){
+  players.forEach(p=>{
+    if(!p.alive) return;
+    const ch=CHAMPIONS[p.championId];
+    if(p.flashTimer>0) p.flashTimer-=dt;
+
+    // 시간 정지 중인 팀 — AI·이동 완전 정지 (피격은 받음)
+    if(timeFrozen && p.team===freezeTeam) return;
+
+    p.atkTimer-=dt;
+    p.skillCd-=dt;
+
+    // 타이머 감소
+    p.strafeTimer=Math.max(0,p.strafeTimer-dt);
+    p.dashTimer=Math.max(0,p.dashTimer-dt);
+    p.retreatCooldown=Math.max(0,p.retreatCooldown-dt);
+    p.reengageTimer=Math.max(0,p.reengageTimer-dt);
+    // 후퇴 타이머 만료 시 → 강제 재교전 모드
+    if(p.retreatTimer>0){
+      p.retreatTimer=Math.max(0,p.retreatTimer-dt);
+      if(p.retreatTimer===0){
+        p.reengageTimer=2.0+Math.random()*1.0; // 2-3초 강제 교전
+        p.retreatCooldown=5.0+Math.random()*3.0; // 5-8초 후퇴 쿨다운
+      }
+    }
+    p.jukeCd=Math.max(0,p.jukeCd-dt);
+
+    const hpRatio=p.hp/p.maxHp;
+
+    // Find enemies — 낮은 HP 우선 타겟 (실제 게이머처럼 피 깎인 적 집중)
+    const enemies=players.filter(e=>e.alive&&e.team!==p.team);
+    if(!enemies.length){
+      // 아이들 — 팀원 쪽으로 살짝 모이기
+      const allies=players.filter(e=>e.alive&&e.team===p.team&&e!==p);
+      if(allies.length){
+        const al=allies[Math.floor(Math.random()*allies.length)];
+        const dx=al.wx-p.wx,dy=al.wy-p.wy,dl=Math.sqrt(dx*dx+dy*dy)||1;
+        if(dl>1.5){ p.tvx=(dx/dl)*.4; p.tvy=(dy/dl)*.4; }
+        else { p.tvx*=0.9; p.tvy*=0.9; }
+      }
+    } else {
+      // 타겟: HP 가장 낮은 적 우선, 근거리면 가장 가까운 적
+      let target=enemies[0];
+      if(ch.atkType==='melee'){
+        enemies.forEach(e=>{ if(e.hp/e.maxHp<target.hp/target.maxHp) target=e; });
+      } else {
+        // 원거리는 가까운 적 우선 (위협 요소 먼저)
+        let nd2=wDist(p,enemies[0]);
+        enemies.forEach(e=>{ const d=wDist(p,e); if(d<nd2){nd2=d;target=e;} });
+      }
+      const nd=wDist(p,target);
+      const dx=target.wx-p.wx, dy=target.wy-p.wy, dl=Math.sqrt(dx*dx+dy*dy)||1;
+      // 타겟 방향 단위벡터
+      const ex=dx/dl, ey=dy/dl;
+      // 수직(스트레이프) 벡터
+      const sx=-ey, sy=ex;
+
+      // ── 후퇴 트리거 ──
+      // 조건: HP 30% 이하, 쿨다운 없음, 강제교전 중 아님, 맵 끝에서 멀 때
+      const nearEdge=(p.wx<1.5||p.wx>WC-1.5||p.wy<0.8||p.wy>WR-0.8);
+      const canRetreat=hpRatio<0.3&&p.retreatTimer<=0&&p.retreatCooldown<=0&&p.reengageTimer<=0&&!nearEdge;
+      if(canRetreat&&Math.random()<0.35){
+        p.retreatTimer=0.8+Math.random()*0.6; // 짧게 (0.8~1.4s)
+      }
+      // 맵 끝 몰리면 즉시 후퇴 취소 → 반격
+      if(nearEdge&&p.retreatTimer>0){ p.retreatTimer=0; p.reengageTimer=1.5; }
+
+      // 재교전 중 공격성 일시 상승 (코너 파이터 효과)
+      const effectiveAggression=p.reengageTimer>0?Math.min(1,p.aggression+0.4):p.aggression;
+
+      if(ch.atkType==='melee'){
+        const engageRange=p.range*1.1;
+
+        if(p.retreatTimer>0){
+          // 후퇴: 뒤로 빠지되 완전히 도망가지 않고 옆으로 이동
+          p.tvx=-ex*1.2+sx*p.strafeDir*1.4;
+          p.tvy=-ey*1.2+sy*p.strafeDir*1.4;
+          p.dir=dx>0?-1:1;
+
+        } else if(nd>engageRange*2.5){
+          // 멀리 있으면 빠르게 접근 (대쉬 느낌)
+          const spd=2.0+p.aggression*0.8;
+          p.tvx=ex*spd; p.tvy=ey*spd;
+          p.dir=dx>0?1:-1;
+
+        } else if(nd>engageRange){
+          // 중거리: 지그재그로 접근
+          if(p.strafeTimer<=0){
+            p.strafeDir*=-1;
+            p.strafeTimer=0.25+Math.random()*0.3;
+          }
+          p.tvx=ex*1.8+sx*p.strafeDir*0.9;
+          p.tvy=ey*1.8+sy*p.strafeDir*0.9;
+          p.dir=dx>0?1:-1;
+
+        } else {
+          // 근접 전투: 원을 그리며 공격 (circle strafe)
+          p.strafeAngle+=p.strafeDir*dt*1.8;
+          if(p.strafeTimer<=0){
+            // 가끔 방향 전환 (페이크)
+            if(Math.random()<0.15){ p.strafeDir*=-1; }
+            // 가끔 적 안으로 파고들기 (dash in)
+            if(Math.random()<0.08&&p.dashTimer<=0){
+              p.tvx=ex*3.5; p.tvy=ey*3.5;
+              p.dashTimer=0.8;
+              p.strafeTimer=0.4;
+            } else {
+              p.strafeTimer=0.2+Math.random()*0.25;
+            }
+          }
+          if(p.dashTimer<=0){
+            // 원형 스트레이프 — 공격성 높을수록 더 파고듦
+            const closeness=0.3+p.aggression*0.4;
+            p.tvx=ex*closeness+sx*p.strafeDir*2.2;
+            p.tvy=ey*closeness+sy*p.strafeDir*2.2;
+          }
+          p.dir=dx>0?1:-1;
+
+          // 히트박스: 공격자 range + 대상 크기 보정
+          const hitDist=p.range+(target.size||1.0)*0.3-0.3;
+          if(p.atkTimer<=0&&nd<=hitDist){
+            doMeleeAttack(p,target,now);
+            p.atkTimer=0.55+Math.random()*.35;
+          }
+          p.totalDmg+=ch.atk*p.multiplier*(0.6+Math.random()*.3)*dt*.8;
+        }
+
+      } else { // ranged — kiting + repositioning
+        const optDist=p.range*(p.reengageTimer>0?0.5:0.65); // 재교전 시 더 가까이
+        const minDist=p.range*0.3;
+
+        if(p.retreatTimer>0){
+          // 후퇴: 옆으로 이동 비중 높여서 완전 도주 방지
+          p.tvx=-ex*1.0+sx*p.strafeDir*1.8;
+          p.tvy=-ey*1.0+sy*p.strafeDir*1.8;
+          p.dir=dx>0?-1:1;
+
+        } else if(nd>p.range*1.3){
+          // 너무 멀면 접근
+          p.tvx=ex*1.6; p.tvy=ey*1.6;
+          p.dir=dx>0?1:-1;
+
+        } else if(nd<minDist){
+          // 너무 가까우면 후퇴 + 사이드
+          if(p.strafeTimer<=0){
+            p.strafeDir*=-1; p.strafeTimer=0.4+Math.random()*0.4;
+          }
+          p.tvx=-ex*2.2+sx*p.strafeDir*1.0;
+          p.tvy=-ey*2.2+sy*p.strafeDir*1.0;
+          p.dir=dx>0?-1:1;
+
+        } else {
+          // 사정권 — 스트레이프하며 사격 (kiting)
+          if(p.strafeTimer<=0){
+            p.strafeDir=(Math.random()<.5?1:-1);
+            p.strafeTimer=0.5+Math.random()*0.6;
+            // 가끔 앞뒤 포지셔닝 변경
+            if(Math.random()<0.25){
+              const targetDist=optDist*(0.8+Math.random()*0.4);
+              const adjust=(nd-targetDist)/optDist;
+              p.tvx=ex*adjust*1.2+sx*p.strafeDir*1.8;
+              p.tvy=ey*adjust*1.2+sy*p.strafeDir*1.8;
+            }
+          }
+          // juke: 짧게 방향 반전 (패턴 끊기)
+          if(p.jukeCd<=0&&Math.random()<0.008){
+            p.strafeDir*=-1; p.jukeCd=0.6+Math.random()*0.5;
+          }
+          const distAdj=(nd-optDist)/optDist*0.8;
+          p.tvx=ex*distAdj+sx*p.strafeDir*1.9;
+          p.tvy=ey*distAdj+sy*p.strafeDir*1.9;
+          p.dir=target.wx>p.wx?1:-1;
+
+          if(p.atkTimer<=0){
+            fireProjectile(p,target);
+            p.atkTimer=0.9+Math.random()*.4;
+          }
+          p.totalDmg+=ch.atk*p.multiplier*(0.4+Math.random()*.3)*dt*.5;
+        }
+      }
+    }
+
+    // Skill
+    if(p.skillCd<=0){
+      doSkill(p,now);
+      p.skillCd=3.5+Math.random()*4;
+    }
+
+    // Apply velocity
+    p.vx+=(p.tvx-p.vx)*dt*4;
+    p.vy+=(p.tvy-p.vy)*dt*4;
+    p.wx+=p.vx*dt; p.wy+=p.vy*dt;
+    p.wx=Math.max(.5,Math.min(WC-1.5,p.wx));
+    p.wy=Math.max(.5,Math.min(WR-1.5,p.wy));
+  });
+
+  // Update projectiles
+  projectiles=projectiles.filter(proj=>{
+    proj.x+=proj.vx*dt; proj.y+=proj.vy*dt; proj.life-=dt;
+    if(proj.life<=0||!proj.target.alive) return false;
+    const ts=i2s(proj.target.wx,proj.target.wy);
+    const tx=ts.x, ty=ts.y-SPH/2;
+    const dx=proj.x-tx,dy=proj.y-ty;
+    if(Math.sqrt(dx*dx+dy*dy)<16){
+      // HIT
+      const crit=Math.random()<.15;
+      const dmg=Math.round(proj.dmg*(crit?1.8:1));
+      proj.target.hp-=dmg; proj.target.flashTimer=.15;
+      if(Math.random()<0.35&&proj.target.retreatTimer<=0) proj.target.retreatTimer=0.3+Math.random()*0.3;
+      dmgNums.push({x:tx,y:ty-8,val:dmg,crit,life:1.4,max:1.4});
+      playSound(crit?'crit':'hit');
+      if(crit) spawnPt(tx,ty,'#fbbf24',7,55);
+      spawnPt(tx,ty,proj.color,4,35);
+      proj.attacker.totalDmg+=dmg;
+      if(proj.target.hp<=0) killPlayer(proj.target,now);
+      return false;
+    }
+    return true;
+  });
+
+  // Slash FX decay
+  slashFX=slashFX.filter(s=>{ s.life-=dt; return s.life>0; });
+
+  // Particles
+  particles=particles.filter(pt=>{
+    pt.x+=pt.vx*dt; pt.y+=pt.vy*dt; pt.vy+=150*dt; pt.life-=dt; return pt.life>0;
+  });
+  dmgNums=dmgNums.filter(d=>{ d.y-=32*dt; d.life-=dt; return d.life>0; });
+  shockwaves=shockwaves.filter(s=>{ s.r+=s.maxR*dt*2.2; s.life-=dt; return s.life>0; });
+  if(screenFlash.alpha>0) screenFlash.alpha=Math.max(0,screenFlash.alpha-dt*3.5);
+  if(shake.power>0){ shake.power=Math.max(0,shake.power-dt*160); shake.x=(Math.random()-.5)*shake.power; shake.y=(Math.random()-.5)*shake.power; }
+  else { shake.x=0; shake.y=0; }
+  if(gameOverFX.active) gameOverFX.life-=dt;
+}
+
+function killPlayer(p,now){
+  p.hp=0; p.alive=false; p.deathTime=now;
+  const sc=i2s(p.wx,p.wy);
+  const color=CHAMPIONS[p.championId].color;
+  spawnPt(sc.x,sc.y,color,14,80);
+  playSound('death');
+
+  // 마지막 킬 감지 — 팀 전멸 시 결정적 이펙트
+  const deadTeamAlive=players.filter(e=>e.team===p.team&&e.alive).length;
+  if(deadTeamAlive===0){
+    const winner=p.team===0?1:0;
+    const wcolor=TEAM_COLOR[winner];
+    // 빅 폭발
+    spawnPt(sc.x,sc.y,color,60,180);
+    spawnPt(sc.x,sc.y,'#fff',25,220);
+    spawnPt(sc.x,sc.y,wcolor,30,140);
+    // 다중 shockwave
+    [60,100,150].forEach((maxR,i)=>{
+      shockwaves.push({x:sc.x,y:sc.y,color:i===1?'#fff':wcolor,r:4,maxR,life:.8+i*.15,max:.8+i*.15});
+    });
+    // 화면 플래시 강하게
+    screenFlash.alpha=0.65; screenFlash.color='#fff';
+    // 카메라 셰이크
+    shake.power=22;
+    // gameOver 오버레이
+    gameOverFX={active:true,life:2.8,winTeam:winner,deathX:sc.x,deathY:sc.y};
+    // 슬로우 → 정지 느낌
+    slowMo=true; slowMoEnd=performance.now()+2800; slowMoScale=0.05;
+  }
+}
+
+function doMeleeAttack(attacker,target,now){
+  const ch=CHAMPIONS[attacker.championId];
+  const ts=i2s(target.wx,target.wy);
+  const dmgBase=Math.round(ch.atk*attacker.multiplier*(0.85+Math.random()*.3));
+  const crit=Math.random()<.15;
+  const dmg=Math.round(dmgBase*(crit?1.8:1));
+  target.hp-=dmg; target.flashTimer=.15;
+  if(Math.random()<0.3&&target.retreatTimer<=0) target.retreatTimer=0.25+Math.random()*0.25;
+  attacker.totalDmg+=dmg;
+  dmgNums.push({x:ts.x,y:ts.y-SPH/2-8,val:dmg,crit,life:1.4,max:1.4});
+  // Slash visual — 공격 방향 기반 슬래시
+  const as=i2s(attacker.wx,attacker.wy);
+  const slashAngle=Math.atan2((ts.y-SPH*.55)-(as.y-SPH*.55), ts.x-as.x);
+  slashFX.push({x:ts.x,y:ts.y-SPH*(attacker.size||1.0)*.55,color:ch.color,life:.32,max:.32,angle:slashAngle,crit});
+  playSound(crit?'crit':'slash');
+  if(crit) spawnPt(ts.x,ts.y-SPH/2,'#fbbf24',8,60);
+  spawnPt(ts.x,ts.y-SPH/2,ch.color,4,40);
+  if(target.hp<=0) killPlayer(target,now);
+}
+
+function fireProjectile(attacker,target){
+  playSound('shoot');
+  const ch=CHAMPIONS[attacker.championId];
+  const as=i2s(attacker.wx,attacker.wy);
+  const ts=i2s(target.wx,target.wy);
+  const sx=as.x, sy=as.y-SPH*.6;
+  const tx=ts.x, ty=ts.y-SPH*.6;
+  const dx=tx-sx, dy=ty-sy, dl=Math.sqrt(dx*dx+dy*dy)||1;
+  const spd=190;
+  projectiles.push({
+    x:sx,y:sy,vx:(dx/dl)*spd,vy:(dy/dl)*spd,
+    color:ch.color,dmg:Math.round(ch.atk*attacker.multiplier*(0.85+Math.random()*.3)),
+    attacker,target,life:(dl/spd)+.2,
+    size:ch.atkType==='ranged'?4:3, trail:[]
+  });
+}
+
+function doSkill(p,now){
+  const ch=CHAMPIONS[p.championId];
+  const si=Math.random()<.2?2:(Math.random()<.5?1:0);
+  const skill=ch.skills[si], mult=ch.sm[si];
+  const dmg=Math.round(ch.atk*p.multiplier*mult*(0.9+Math.random()*.2)*2.5);
+  p.totalDmg+=dmg;
+  const enemies=players.filter(e=>e.alive&&e.team!==p.team);
+  if(enemies.length){
+    const t=enemies[Math.floor(Math.random()*enemies.length)];
+    const ts=i2s(t.wx,t.wy);
+    const td=Math.round(dmg*.4);
+    t.hp-=td; t.flashTimer=.2;
+    if(t.hp<=0) killPlayer(t,now);
+    const ps=i2s(p.wx,p.wy);
+    spawnSkillFX(ch.color,ps.x,ps.y-SPH*.5,ts.x,ts.y-SPH*.5);
+    dmgNums.push({x:ts.x,y:ts.y-SPH/2-8,val:td,crit:true,life:1.6,max:1.6});
+  }
+  showPopup(`${p.name}의 ${skill}!`);
+  // 말풍선
+  const ps2=i2s(p.wx,p.wy);
+  skillBubbles.push({x:ps2.x, y:ps2.y-SPH-8, text:skill, color:ch.color, life:1.8, max:1.8});
+  // Slow-mo 강조 (스킬 시전 시 0.8초간 50% 속도)
+  slowMo=true; slowMoEnd=performance.now()+800; slowMoScale=0.5;
+  if(p.championId==='luna'&&si===2){
+    timeFrozen=true;
+    freezeTeam=p.team===0?1:0;
+    timeFreezeEnd=performance.now()+2500;
+    screenFlash.alpha=0.25; screenFlash.color='#7dd3fc';
+    playSound('freeze');
+  } else {
+    playSound('skill');
+  }
+}
+
+function spawnPt(x,y,color,n,spd){
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2, s=spd*.5+Math.random()*spd;
+    particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-spd*.35,color,life:.5+Math.random()*.5,size:2+Math.random()*3});
+  }
+}
+
+function spawnSkillFX(color,sx,sy,tx,ty){
+  // 빔 궤적 파티클 (촘촘하게)
+  for(let i=0;i<28;i++){
+    const t=i/27, ix=sx+(tx-sx)*t+(Math.random()-.5)*18, iy=sy+(ty-sy)*t+(Math.random()-.5)*18;
+    particles.push({x:ix,y:iy,vx:(Math.random()-.5)*50,vy:(Math.random()-.5)*50-20,color,life:.5+Math.random()*.4,size:4+Math.random()*4});
+  }
+  // 피격 지점 폭발
+  spawnPt(tx,ty,color,22,100);
+  spawnPt(tx,ty,'#fff',8,120);
+  // 피격 지점 shockwave
+  shockwaves.push({x:tx,y:ty,color,r:4,maxR:55,life:.45,max:.45});
+  // 시전자 발사 shockwave (작은 것)
+  shockwaves.push({x:sx,y:sy,color,r:2,maxR:30,life:.3,max:.3});
+  // 화면 플래시
+  screenFlash.alpha=0.18; screenFlash.color=color;
+}
+
+function showPopup(txt){
+  const el=document.getElementById('skill-popup');
+  el.textContent=txt; el.classList.add('show');
+  clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),1500);
+}
+
+/* ── Broadcast HUD sidebars ── */
+function drawBroadcastHUD(ctx){
+  const CARD_W=150, CARD_H=70, CARD_GAP=5;
+  const PORT=50, PAD=6;
+
+  // 라운드 직사각형 경로
+  function rr(x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y);
+    ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+    ctx.lineTo(x+w,y+h-r);
+    ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    ctx.lineTo(x+r,y+h);
+    ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+    ctx.lineTo(x,y+r);
+    ctx.quadraticCurveTo(x,y,x+r,y);
+    ctx.closePath();
+  }
+
+  function drawCard(p, cx, cy, side){
+    const ch=CHAMPIONS[p.championId];
+    const hpRatio=p.alive?Math.max(0,p.hp/p.maxHp):0;
+    const teamCol=p.team===0?'#3b82f6':'#ef4444';
+    const dead=!p.alive;
+
+    // 그림자
+    ctx.globalAlpha=dead?0.18:0.55;
+    ctx.fillStyle='#000';
+    rr(cx+2,cy+3,CARD_W,CARD_H,5); ctx.fill();
+
+    // 카드 배경
+    ctx.globalAlpha=dead?0.4:0.88;
+    ctx.fillStyle='#080616';
+    rr(cx,cy,CARD_W,CARD_H,5); ctx.fill();
+
+    // 팀 색 테두리 선
+    ctx.globalAlpha=dead?0.25:0.9;
+    ctx.strokeStyle=teamCol; ctx.lineWidth=1.5;
+    rr(cx,cy,CARD_W,CARD_H,5); ctx.stroke();
+
+    // 팀 색 왼쪽/오른쪽 강조 바
+    ctx.globalAlpha=dead?0.2:1;
+    ctx.fillStyle=teamCol;
+    if(side==='L'){
+      ctx.fillRect(cx,cy+5,3,CARD_H-10);
+    } else {
+      ctx.fillRect(cx+CARD_W-3,cy+5,3,CARD_H-10);
+    }
+
+    ctx.globalAlpha=dead?0.35:1;
+
+    // 초상화 영역
+    const px=side==='L'?cx+PAD+3:cx+CARD_W-PAD-PORT-3;
+    const py=cy+(CARD_H-PORT)/2;
+    const illust=champImgs[p.championId];
+
+    ctx.save();
+    rr(px,py,PORT,PORT,4); ctx.clip();
+    if(illust&&illust.complete&&illust.naturalWidth>0){
+      ctx.imageSmoothingEnabled=true;
+      ctx.drawImage(illust,px,py,PORT,PORT);
+      ctx.imageSmoothingEnabled=false;
+    } else {
+      // 폴백: 팀색 배경 + 챔피언 첫글자
+      ctx.fillStyle=ch.color+'33'; ctx.fillRect(px,py,PORT,PORT);
+      // 그라디언트 배경
+      const grad=ctx.createLinearGradient(px,py,px,py+PORT);
+      grad.addColorStop(0,ch.color+'55'); grad.addColorStop(1,ch.color+'11');
+      ctx.fillStyle=grad; ctx.fillRect(px,py,PORT,PORT);
+      ctx.fillStyle=ch.color;
+      ctx.font=`bold 14px "Press Start 2P"`;
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(ch.name[0],px+PORT/2,py+PORT/2);
+    }
+    // 사망 오버레이
+    if(dead){
+      ctx.fillStyle='rgba(0,0,0,0.72)'; ctx.fillRect(px,py,PORT,PORT);
+    }
+    ctx.restore();
+
+    // KO 뱃지
+    if(dead){
+      ctx.save();
+      ctx.globalAlpha=0.9;
+      // 적색 대각선 바
+      ctx.strokeStyle='#ef4444'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(px+4,py+4); ctx.lineTo(px+PORT-4,py+PORT-4); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(px+PORT-4,py+4); ctx.lineTo(px+4,py+PORT-4); ctx.stroke();
+      ctx.fillStyle='#ef4444';
+      ctx.font='bold 8px "Press Start 2P"';
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('KO',px+PORT/2,py+PORT/2);
+      ctx.restore();
+    }
+
+    // 텍스트 컬럼 시작 X
+    const tx=side==='L'?px+PORT+PAD:cx+PAD+3;
+    const tw=CARD_W-PORT-PAD*3-3; // 텍스트 영역 폭
+
+    ctx.textAlign='left'; ctx.textBaseline='top';
+
+    // 닉네임
+    ctx.globalAlpha=dead?0.4:1;
+    ctx.fillStyle=dead?'#475569':'#f1f5f9';
+    ctx.font='bold 8px "Press Start 2P"';
+    const nick=p.name.length>7?p.name.slice(0,7):p.name;
+    ctx.fillText(nick,tx,cy+PAD);
+
+    // 챔피언명 (팀 색)
+    ctx.fillStyle=dead?'#334155':ch.color;
+    ctx.font='7px "Press Start 2P"';
+    ctx.fillText(ch.name,tx,cy+PAD+14);
+
+    // HP 바
+    const barY=cy+PAD+29;
+    ctx.fillStyle='#1e293b';
+    ctx.fillRect(tx,barY,tw,6);
+    const hpCol=hpRatio>.5?'#22c55e':hpRatio>.25?'#f97316':'#ef4444';
+    ctx.fillStyle=hpCol;
+    ctx.fillRect(tx,barY,Math.round(tw*hpRatio),6);
+    // HP 바 반짝이는 상단 하이라이트
+    if(!dead&&hpRatio>0){
+      ctx.fillStyle='rgba(255,255,255,0.25)';
+      ctx.fillRect(tx,barY,Math.round(tw*hpRatio),2);
+    }
+
+    // HP 숫자
+    ctx.fillStyle='#64748b';
+    ctx.font='6px "Press Start 2P"';
+    ctx.fillText(`${Math.round(Math.max(0,p.hp))}`,tx,barY+8);
+
+    // 딜량
+    ctx.globalAlpha=dead?0.3:0.85;
+    ctx.fillStyle='#fbbf24';
+    ctx.font='6px "Press Start 2P"';
+    ctx.fillText(`⚔ ${Math.round(p.totalDmg).toLocaleString()}`,tx,cy+CARD_H-PAD-10);
+
+    ctx.globalAlpha=1;
+    ctx.textBaseline='alphabetic'; ctx.textAlign='left';
+  }
+
+  const teamA=players.filter(p=>p.team===0);
+  const teamB=players.filter(p=>p.team===1);
+
+  function drawTeam(team,x,side){
+    const total=team.length*(CARD_H+CARD_GAP)-CARD_GAP;
+    const startY=Math.max(30,(CH-total)/2);
+    team.forEach((p,i)=>drawCard(p,x,startY+i*(CARD_H+CARD_GAP),side));
+  }
+
+  drawTeam(teamA,4,'L');
+  drawTeam(teamB,CW-CARD_W-4,'R');
+
+  // 상단 중앙: 팀 생존 카운트
+  const aA=players.filter(p=>p.team===0&&p.alive).length;
+  const aB=players.filter(p=>p.team===1&&p.alive).length;
+  const totalA=players.filter(p=>p.team===0).length;
+  const totalB=players.filter(p=>p.team===1).length;
+
+  // 중앙 스코어 바
+  const scW=140, scH=26, scX=(CW-scW)/2, scY=6;
+  ctx.globalAlpha=0.82;
+  ctx.fillStyle='#080616';
+  rr(scX,scY,scW,scH,5); ctx.fill();
+  ctx.strokeStyle='#334155'; ctx.lineWidth=1;
+  rr(scX,scY,scW,scH,5); ctx.stroke();
+  ctx.globalAlpha=1;
+
+  ctx.font='bold 10px "Press Start 2P"';
+  ctx.textBaseline='middle';
+  const midY=scY+scH/2;
+  // 팀A
+  ctx.textAlign='left'; ctx.fillStyle='#3b82f6';
+  ctx.fillText(`A  ${aA}/${totalA}`,scX+10,midY);
+  // VS
+  ctx.textAlign='center'; ctx.fillStyle='#475569';
+  ctx.font='8px "Press Start 2P"';
+  ctx.fillText('vs',CW/2,midY);
+  // 팀B
+  ctx.textAlign='right'; ctx.fillStyle='#ef4444';
+  ctx.font='bold 10px "Press Start 2P"';
+  ctx.fillText(`${aB}/${totalB}  B`,scX+scW-10,midY);
+
+  ctx.textBaseline='alphabetic'; ctx.textAlign='left';
+}
+
+/* ── Render ── */
+function renderBattle(now){
+  const ctx=bCtx;
+  ctx.imageSmoothingEnabled=false;
+  ctx.save();
+  if(shake.power>0) ctx.translate(shake.x,shake.y);
+
+  // Ground
+  ctx.drawImage(groundImg,0,0);
+
+  // Twinkle stars
+  ctx.fillStyle='#fff';
+  for(let i=0;i<8;i++){
+    const si=(i*37+Math.floor(now/500))%60;
+    const sx=(si*173+7)%CW,sy=(si*97+3)%(OY-30);
+    ctx.globalAlpha=Math.abs(Math.sin(now/900+si))*.5;
+    ctx.fillRect(sx,sy,1,1);
+  }
+  ctx.globalAlpha=1;
+
+  // Time freeze overlay — 정지된 팀에 얼음빛 틴트
+  if(timeFrozen){
+    ctx.fillStyle='#7dd3fc0a'; ctx.fillRect(0,0,CW,CH);
+  }
+
+  // Screen flash
+  if(screenFlash.alpha>0){
+    ctx.globalAlpha=screenFlash.alpha;
+    ctx.fillStyle=screenFlash.color;
+    ctx.fillRect(0,0,CW,CH);
+    ctx.globalAlpha=1;
+  }
+
+  // Shockwaves
+  for(const s of shockwaves){
+    const t=s.life/s.max;
+    ctx.globalAlpha=t*0.75;
+    ctx.strokeStyle=s.color;
+    ctx.lineWidth=3*t;
+    ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+
+  // Particles
+  for(const pt of particles){
+    ctx.globalAlpha=Math.min(1,pt.life);
+    ctx.fillStyle=pt.color;
+    ctx.beginPath(); ctx.arc(pt.x,pt.y,pt.size/2,0,Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+
+  // Depth-sort players
+  const sorted=[...players].sort((a,b)=>(a.wx+a.wy)-(b.wx+b.wy));
+
+  sorted.forEach(p=>{
+    const sc=i2s(p.wx,p.wy);
+    const pSz=p.size||1.0; // 크기 배율
+
+    // 일러스트 이미지 or 픽셀 스프라이트 선택 (크기 배율 적용)
+    const illust=champImgs[p.championId];
+    const baseSPH=Math.round(SPH*pSz);
+    const IW=illust?Math.round(baseSPH*illust.naturalWidth/illust.naturalHeight):Math.round(SPW*pSz);
+    const IH=baseSPH;
+    const isx=Math.round(sc.x-IW/2);
+    // 픽셀 스프라이트: 발(row13) 위치 = sc.y
+    const spf=Math.round(SPF*pSz);
+    const isy=illust?Math.round(sc.y-IH):Math.round(sc.y-spf);
+    const sx=Math.round(sc.x-Math.round(SPW*pSz)/2);
+    const sy=Math.round(sc.y-spf);
+
+    if(!p.alive){
+      const el=(now-p.deathTime)/1000;
+      if(el>1.4) return;
+      ctx.globalAlpha=Math.max(0,1-el);
+      ctx.save();
+      // 발 위치(sc.y)를 pivot으로 회전 — 픽셀/일러스트 모두 동일
+      ctx.translate(sc.x, sc.y);
+      ctx.rotate(Math.min(el*2,Math.PI/2));
+      if(illust){ ctx.scale(p.dir<0?-1:1,1); ctx.drawImage(illust,-IW/2,-IH,IW,IH); }
+      else ctx.drawImage(getSprite(p.championId,p.dir),-Math.round(SPW*pSz)/2,-spf,Math.round(SPW*pSz),IH);
+      ctx.restore();
+      ctx.globalAlpha=1;
+      return;
+    }
+
+    // Team glow ring — ISO 앵커(sc.y = 발 위치)에 정렬
+    const ringY = sc.y;
+    ctx.save();
+    ctx.globalAlpha=.7;
+    const gc=ctx.createRadialGradient(sc.x,ringY,0,sc.x,ringY,IW*.65);
+    gc.addColorStop(0,TEAM_COLOR[p.team]+'88');
+    gc.addColorStop(0.5,TEAM_COLOR[p.team]+'33');
+    gc.addColorStop(1,'transparent');
+    ctx.fillStyle=gc;
+    ctx.beginPath(); ctx.ellipse(sc.x,ringY,IW*.45,Math.round(9*pSz),0,0,Math.PI*2); ctx.fill();
+    ctx.globalAlpha=0.6;
+    ctx.strokeStyle=TEAM_COLOR[p.team];
+    ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.ellipse(sc.x,ringY,IW*.38,Math.round(7*pSz),0,0,Math.PI*2); ctx.stroke();
+    ctx.restore();
+
+    // Shadow
+    ctx.globalAlpha=.3; ctx.fillStyle='#000';
+    ctx.beginPath(); ctx.ellipse(sc.x,sc.y+2,IW*.35,Math.round(5*pSz),0,0,Math.PI*2); ctx.fill();
+    ctx.globalAlpha=1;
+
+    if(p.flashTimer>0) ctx.globalAlpha=.4;
+    if(illust){
+      ctx.save();
+      if(p.dir<0){ ctx.translate(isx+IW,isy); ctx.scale(-1,1); ctx.drawImage(illust,0,0,IW,IH); }
+      else ctx.drawImage(illust,isx,isy,IW,IH);
+      ctx.restore();
+    } else {
+      ctx.drawImage(getSprite(p.championId,p.dir),sx,sy,Math.round(SPW*pSz),IH);
+    }
+    ctx.globalAlpha=1;
+
+    // 시간 정지 얼음 오버레이
+    if(timeFrozen && p.team===freezeTeam){
+      ctx.save();
+      ctx.globalAlpha=0.45;
+      ctx.fillStyle='#7dd3fc';
+      ctx.fillRect(isx,isy,IW,IH);
+      // 결정 반짝임
+      ctx.globalAlpha=0.7;
+      ctx.strokeStyle='#e0f2fe'; ctx.lineWidth=1;
+      [[0.2,0.3],[0.7,0.15],[0.5,0.6],[0.15,0.7],[0.8,0.55]].forEach(([rx,ry])=>{
+        const cx2=isx+IW*rx, cy2=isy+IH*ry, r=3+Math.sin(now/200+rx*10)*1;
+        ctx.beginPath();
+        ctx.moveTo(cx2-r,cy2); ctx.lineTo(cx2+r,cy2);
+        ctx.moveTo(cx2,cy2-r); ctx.lineTo(cx2,cy2+r);
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    // HP bar (illust 기준 위치)
+    const bw=IW+6,bh=6,bx=isx-3,by=isy-12;
+    ctx.fillStyle='#0d0d0d'; ctx.fillRect(bx,by,bw,bh);
+    const rat=p.hp/p.maxHp;
+    ctx.fillStyle=rat>.5?'#22c55e':rat>.25?'#f97316':'#ef4444';
+    ctx.fillRect(bx,by,Math.round(bw*rat),bh);
+    ctx.strokeStyle='#333'; ctx.lineWidth=.5; ctx.strokeRect(bx,by,bw,bh);
+
+    // 이름 + 팀 뱃지 (머리 위)
+    const tc=TEAM_COLOR[p.team];
+    const nameStr=(p.team===0?'A·':'B·')+(p.name.length>5?p.name.slice(0,5):p.name);
+    ctx.font='7px "Press Start 2P"';
+    ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+    ctx.fillStyle='#00000099';
+    ctx.fillText(nameStr, sc.x+1, isy-14);
+    ctx.fillStyle=tc;
+    ctx.fillText(nameStr, sc.x, isy-15);
+
+    // Ranged indicator: small arc above head
+    if(CHAMPIONS[p.championId].atkType==='ranged'){
+      ctx.strokeStyle=CHAMPIONS[p.championId].color+'88'; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.arc(sc.x,isy-18,10,-Math.PI*.7,Math.PI*.7,false); ctx.stroke();
+    }
+  });
+
+  // Projectiles (with trail)
+  for(const proj of projectiles){
+    ctx.save();
+    // trail
+    for(let t=0;t<4;t++){
+      ctx.globalAlpha=(.2*(4-t))/4;
+      ctx.fillStyle=proj.color;
+      const ts=proj.size*(1-t*.15);
+      ctx.fillRect(Math.round(proj.x-proj.vx*.008*t-ts/2), Math.round(proj.y-proj.vy*.008*t-ts/2),ts,ts);
+    }
+    ctx.globalAlpha=1;
+    ctx.fillStyle=proj.color;
+    const ps=proj.size;
+    ctx.fillRect(Math.round(proj.x-ps/2),Math.round(proj.y-ps/2),ps,ps);
+    // glow
+    ctx.globalAlpha=.4;
+    const pg=ctx.createRadialGradient(proj.x,proj.y,0,proj.x,proj.y,ps*3);
+    pg.addColorStop(0,proj.color); pg.addColorStop(1,'transparent');
+    ctx.fillStyle=pg; ctx.fillRect(proj.x-ps*3,proj.y-ps*3,ps*6,ps*6);
+    ctx.restore();
+  }
+
+  // Slash FX (melee impacts) — 방향성 슬래시
+  for(const s of slashFX){
+    const a=s.life/s.max;
+    ctx.save(); ctx.globalAlpha=a;
+    ctx.translate(s.x,s.y);
+    // 공격 방향의 수직 (슬래시는 공격 진행 방향에 수직으로 그어짐)
+    ctx.rotate(s.angle+Math.PI/2);
+    const len=s.crit?30:22;
+    const offsets=[-7,0,8];
+    for(let k=0;k<3;k++){
+      const xOff=offsets[k];
+      const bright=k===1;
+      ctx.globalAlpha=a*(bright?0.95:0.55);
+      ctx.strokeStyle=bright?'#fff':s.color;
+      ctx.lineWidth=bright?(s.crit?3.5:2.5):(s.crit?2:1.5);
+      ctx.shadowColor=s.color; ctx.shadowBlur=bright?10:4;
+      ctx.beginPath();
+      ctx.moveTo(-len*0.5+xOff*0.3, -len*0.5+xOff);
+      ctx.lineTo( len*0.5+xOff*0.3,  len*0.5+xOff);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Damage numbers
+  for(const d of dmgNums){
+    ctx.globalAlpha=d.life/d.max;
+    ctx.font=`${d.crit?14:10}px "Press Start 2P"`;
+    ctx.fillStyle=d.crit?'#fbbf24':'#fff';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(d.val,d.x,d.y);
+  }
+  ctx.globalAlpha=1; ctx.textBaseline='alphabetic';
+
+  // Skill speech bubbles
+  skillBubbles=skillBubbles.filter(b=>b.life>0);
+  skillBubbles.forEach(b=>{
+    const t=b.life/b.max;
+    const alpha=t>0.2?1:t/0.2;
+    const yOff=0;
+    ctx.save();
+    ctx.globalAlpha=alpha;
+    ctx.font='bold 12px "Press Start 2P"';
+    const tw=ctx.measureText(b.text).width;
+    const pad=10, bh=22, bw=tw+pad*2, bx=b.x-bw/2, by=b.y+yOff-bh;
+    const tailX=b.x, tailY=by+bh;
+    // bubble bg
+    ctx.fillStyle='#0a0a14ee';
+    ctx.strokeStyle=b.color;
+    ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.roundRect(bx,by,bw,bh,4);
+    ctx.fill(); ctx.stroke();
+    // tail
+    ctx.fillStyle='#0a0a14ee';
+    ctx.strokeStyle=b.color;
+    ctx.beginPath();
+    ctx.moveTo(tailX-5,tailY); ctx.lineTo(tailX,tailY+7); ctx.lineTo(tailX+5,tailY);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // text
+    ctx.fillStyle=b.color;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(b.text,b.x,by+bh/2);
+    ctx.restore();
+    b.life-=1/60;
+  });
+
+  // ── 대회 중계 HUD 사이드바 ──
+  drawBroadcastHUD(ctx);
+
+  // ── GameOver 결정 이펙트 오버레이 ──
+  if(gameOverFX.active && gameOverFX.life>0){
+    const t=gameOverFX.life/2.8; // 1→0
+    const wt=gameOverFX.winTeam;
+    const wcolor=TEAM_COLOR[wt];
+    const wname=TEAM_NAME[wt];
+
+    // 바닥 비네트 (가장자리 암전)
+    const vg=ctx.createRadialGradient(CW/2,CH/2,CH*.18,CW/2,CH/2,CH*.8);
+    vg.addColorStop(0,'transparent');
+    vg.addColorStop(1,`rgba(0,0,0,${Math.min(0.82,0.82-t*0.5)})`);
+    ctx.fillStyle=vg; ctx.fillRect(0,0,CW,CH);
+
+    // 승리팀 색 빛줄기 (사망 지점에서 방사)
+    if(t>0.4){
+      const rayAlpha=(t-0.4)/0.6*0.35;
+      ctx.globalAlpha=rayAlpha;
+      for(let r=0;r<12;r++){
+        const angle=(r/12)*Math.PI*2;
+        const grd=ctx.createLinearGradient(
+          gameOverFX.deathX,gameOverFX.deathY,
+          gameOverFX.deathX+Math.cos(angle)*CW,
+          gameOverFX.deathY+Math.sin(angle)*CW);
+        grd.addColorStop(0,wcolor);
+        grd.addColorStop(1,'transparent');
+        ctx.fillStyle=grd;
+        ctx.beginPath();
+        ctx.moveTo(gameOverFX.deathX,gameOverFX.deathY);
+        const a1=angle-0.12, a2=angle+0.12;
+        ctx.lineTo(gameOverFX.deathX+Math.cos(a1)*CW*1.5,gameOverFX.deathY+Math.sin(a1)*CW*1.5);
+        ctx.lineTo(gameOverFX.deathX+Math.cos(a2)*CW*1.5,gameOverFX.deathY+Math.sin(a2)*CW*1.5);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.globalAlpha=1;
+    }
+
+    // 큰 텍스트: TEAM X WIN
+    const textAlpha=t>0.7?((1-t)/0.3):1;
+    const scale=t>0.85?(1+(1-t)*3):1; // 줌인 등장
+    ctx.save();
+    ctx.globalAlpha=Math.max(0,textAlpha);
+    ctx.translate(CW/2,CH/2-18);
+    ctx.scale(scale,scale);
+    // 그림자
+    ctx.font='bold 46px "Press Start 2P"';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillStyle='#000'; ctx.fillText(`${wname} WIN!`,3,3);
+    // 메인
+    ctx.fillStyle=wcolor; ctx.fillText(`${wname} WIN!`,0,0);
+    // 작은 서브텍스트
+    ctx.font='14px "Press Start 2P"';
+    ctx.fillStyle='#e2e8f0';
+    ctx.fillText('VICTORY',0,42);
+    ctx.restore();
+  }
+
+  ctx.restore(); // shake translate
+}
+
+/* ══════════════════════════════════════════════
+   SCENE 4 — RESULT
+══════════════════════════════════════════════ */
+function showResult(){
+  stopBGM(800); // BGM 페이드아웃 후 결과화면
+  playSound('victory');
+  switchScene(3,4);
+  // 승리팀 우선, 동일팀 내에서는 딜량 순
+  const ranked=[...players].sort((a,b)=>{
+    const wa=a.team===winTeam?1:0, wb=b.team===winTeam?1:0;
+    if(wb!==wa) return wb-wa;
+    return b.totalDmg-a.totalDmg;
+  });
+  const mvp=ranked[0];
+
+  setTimeout(()=>{
+    const wl=document.getElementById('s4-winner-label');
+    const wn=document.getElementById('s4-winner-name');
+    const wc=document.getElementById('s4-winner-canvas');
+    wl.textContent=`🏆 ${TEAM_NAME[winTeam]} WIN! 🏆`;
+    wl.className='wl-'+(winTeam===0?'a':'b');
+    wn.textContent=`MVP: ${mvp.name} (${CHAMPIONS[mvp.championId].name})`;
+    wc.width=120; wc.height=120; drawMini(wc,mvp.championId);
+    document.getElementById('s4-winner-zone').classList.add('show');
+    startTrophy();
+  },250);
+
+  const tbody=document.getElementById('s4-tbody');
+  tbody.innerHTML='';
+  ranked.forEach((p,i)=>{
+    const ch=CHAMPIONS[p.championId];
+    const medals=['🥇','🥈','🥉'];
+    const tr=document.createElement('tr');
+    const teamBadge=`<span style="color:${TEAM_COLOR[p.team]};">${TEAM_NAME[p.team]}</span>`;
+    const typeLbl=ch.atkType==='melee'?'⚔ 근거리':'🏹 원거리';
+    tr.innerHTML=`<td>${medals[i]||(i+1)}</td><td>${teamBadge}</td><td>${p.name}</td>
+      <td>${ch.name} <span class="cb ${BCLS[ch.badge]}">${ch.cls}</span></td>
+      <td>${typeLbl}</td>
+      <td><span class="gs ${GCLS[p.grade]}">${p.grade}</span></td>
+      <td>${Math.round(p.totalDmg).toLocaleString()}</td>
+      <td style="color:${p.alive?'#86efac':'#f87171'}">${p.alive?'생존':'전사'}</td>`;
+    tbody.appendChild(tr);
+    setTimeout(()=>tr.classList.add('show'),700+i*160);
+  });
+}
+
+let tParts=[];
+function startTrophy(){
+  const cv=document.getElementById('s4-particles');
+  cv.width=window.innerWidth; cv.height=window.innerHeight;
+  const ctx=cv.getContext('2d');
+  const cols=winTeam===0
+    ?['#60a5fa','#93c5fd','#fff','#fbbf24','#a855f7']
+    :['#f87171','#fca5a5','#fff','#fbbf24','#f97316'];
+  tParts=Array.from({length:60},()=>({
+    x:Math.random()*cv.width, y:-10-Math.random()*120,
+    vx:(Math.random()-.5)*90, vy:55+Math.random()*90,
+    color:cols[Math.floor(Math.random()*cols.length)],
+    size:3+Math.random()*5, rot:Math.random()*Math.PI*2, rv:(Math.random()-.5)*3
+  }));
+  let pt=performance.now();
+  function loop(now){
+    const dt=(now-pt)/1000; pt=now;
+    ctx.clearRect(0,0,cv.width,cv.height);
+    let any=false;
+    tParts.forEach(p=>{ p.x+=p.vx*dt; p.y+=p.vy*dt; p.rot+=p.rv*dt;
+      if(p.y<cv.height+20) any=true;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+      ctx.fillStyle=p.color; ctx.fillRect(-p.size/2,-p.size/4,p.size,p.size/2);
+      ctx.restore();
+    });
+    if(any) trophyRAF=requestAnimationFrame(loop);
+  }
+  if(trophyRAF) cancelAnimationFrame(trophyRAF);
+  trophyRAF=requestAnimationFrame(loop);
+}
+
+function shareResult(){
+  const ranked=[...players].sort((a,b)=>b.totalDmg-a.totalDmg);
+  const oc=document.createElement('canvas'); oc.width=640; oc.height=100+ranked.length*38;
+  const ctx=oc.getContext('2d');
+  const g=ctx.createLinearGradient(0,0,0,oc.height);
+  g.addColorStop(0,'#0d0d1a'); g.addColorStop(1,'#1a0d2e');
+  ctx.fillStyle=g; ctx.fillRect(0,0,oc.width,oc.height);
+  ctx.font='12px "Press Start 2P"'; ctx.fillStyle='#c084fc'; ctx.textAlign='center';
+  ctx.fillText('PIXEL BATTLE ARENA',oc.width/2,28);
+  ctx.font='8px "Press Start 2P"';
+  ctx.fillStyle=TEAM_COLOR[winTeam];
+  ctx.fillText(`🏆 ${TEAM_NAME[winTeam]} WIN!`,oc.width/2,52);
+  ctx.textAlign='left'; ctx.font='6px "Press Start 2P"';
+  const cols=[14,70,160,260,370,450,540,620];
+  ['순위','팀','플레이어','챔피언','타입','등급','딜량','생존'].forEach((h,i)=>{ ctx.fillStyle='#a5b4fc'; ctx.fillText(h,cols[i],78); });
+  ranked.forEach((p,i)=>{
+    const ry=100+i*36; const ch=CHAMPIONS[p.championId];
+    ctx.fillStyle=i===0?'#fbbf24':'#e2e8f0';
+    [['🥇','🥈','🥉'][i]||`${i+1}위`,TEAM_NAME[p.team],p.name,ch.name,ch.atkType==='melee'?'⚔':'🏹',p.grade,Math.round(p.totalDmg).toLocaleString(),p.alive?'생존':'전사'].forEach((v,j)=>ctx.fillText(v,cols[j],ry));
+  });
+  const url=oc.toDataURL('image/png');
+  if(navigator.share){
+    oc.toBlob(blob=>{ const f=new File([blob],'result.png',{type:'image/png'}); navigator.share({title:'픽셀 배틀 아레나',files:[f]}).catch(()=>{}); });
+  } else {
+    const a=document.createElement('a'); a.href=url; a.download='pixel-battle-result.png'; a.click();
+  }
+}
+
+function restartGame(){
+  players=[];
+  if(trophyRAF) cancelAnimationFrame(trophyRAF);
+  if(battleRAF) cancelAnimationFrame(battleRAF);
+  switchScene(4,1);
+  showPhase(0); // 인원 수 선택부터 다시
+}
+
+/* ══════════════════════════════════════════════
+   UTIL
+══════════════════════════════════════════════ */
+function switchScene(from,to){
+  document.querySelectorAll('.scene').forEach(s=>s.classList.remove('active'));
+  setTimeout(()=>document.getElementById(`scene${to}`).classList.add('active'),30);
+}
+
+/* ══════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════ */
+buildCache();
+// 캐릭터 일러스트 preload
+// img/champ_<championId>.png 파일이 있으면 자동으로 사용됩니다.
+// 새 챔피언 추가 시 CHAMPIONS에 항목 추가 후 해당 파일명으로 이미지를 넣으세요.
+CIDS.forEach(id=>{
+  const img=new Image();
+  img.onload=()=>{ champImgs[id]=img; };
+  img.src=`img/champ_${id}.png`;
+});
+initS1();
+</script>
+</body>
+</html>
